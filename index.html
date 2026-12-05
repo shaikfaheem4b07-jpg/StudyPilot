@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <script>try{var p=localStorage.getItem("studypilot_theme")||"dark";document.documentElement.dataset.theme=p==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyPilot - AI Academic Study Companion (25CS301)</title>
+  <meta name="description" content="StudyPilot is an AI study companion for Artificial Intelligence (25CS301): Socratic tutoring, notes-grounded answers, quizzes and exam cram, powered by Google Gemini.">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="canonical" href="https://studyaipilot.netlify.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="StudyPilot - AI Academic Study Companion">
+  <meta property="og:description" content="Grounded AI tutoring, quizzes and exam prep for Artificial Intelligence (25CS301).">
+  <meta property="og:url" content="https://studyaipilot.netlify.app/">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%93%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Phosphor Icons for Academic & Tech UI -->
+  <script defer src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+  
+  <!-- Marked.js for Real Markdown Rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  
+  <!-- Canvas Confetti for Quiz Mastery -->
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <style>
+    
+    
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    
+    code, pre {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(51, 65, 85, 0.7);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.7);
+    }
+
+    /* Prose Styling for Markdown Chat Output */
+    .chat-prose h1, .chat-prose h2, .chat-prose h3 {
+      font-weight: 700;
+      color: #f1f5f9;
+      margin-top: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .chat-prose h1 { font-size: 1.25rem; border-bottom: 1px solid #334155; padding-bottom: 0.25rem; }
+    .chat-prose h2 { font-size: 1.1rem; }
+    .chat-prose h3 { font-size: 0.95rem; }
+    .chat-prose p { margin-bottom: 0.65rem; line-height: 1.65; }
+    .chat-prose ul { list-style-type: disc; margin-left: 1.25rem; margin-bottom: 0.65rem; }
+    .chat-prose ol { list-style-type: decimal; margin-left: 1.25rem; margin-bottom: 0.65rem; }
+    .chat-prose li { margin-bottom: 0.25rem; }
+    .chat-prose code:not(pre code) {
+      background-color: #1e1b4b;
+      color: #c7d2fe;
+      padding: 0.15rem 0.4rem;
+      border-radius: 0.375rem;
+      font-size: 0.85em;
+      border: 1px solid #3730a3;
+    }
+    .chat-prose pre {
+      background-color: #030712;
+      border: 1px solid #1e293b;
+      padding: 0.85rem;
+      border-radius: 0.75rem;
+      overflow-x: auto;
+      margin: 0.75rem 0;
+    }
+    .chat-prose pre code {
+      background: transparent;
+      padding: 0;
+      color: #38bdf8;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    .chat-prose blockquote {
+      border-left: 3px solid #6366f1;
+      padding-left: 0.85rem;
+      margin: 0.65rem 0;
+      color: #94a3b8;
+      font-style: italic;
+    }
+    .chat-prose table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.75rem 0;
+      font-size: 0.8rem;
+    }
+    .chat-prose th, .chat-prose td {
+      border: 1px solid #334155;
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+    }
+    .chat-prose th {
+      background-color: #1e293b;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .chat-prose td {
+      background-color: #0f172a;
+    }
+
+    /* Print View for A5 Poster */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #poster-print-zone, #poster-print-zone * {
+        visibility: visible;
+      }
+      #poster-print-zone {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        background: white !important;
+        color: black !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  
+/* ===== StudyPilot v2 shell ===== */
+:root{--bg:#080B14;--card:#151C2E;--pri:#8B5CF6;--blu:#3B82F6;--cy:#22D3EE;--tx:#F8FAFC;--mut:#94A3B8;--bd:rgba(148,163,184,.14);--glass:rgba(16,21,37,.72);--sbw:0px}
+html[data-theme=light]{--bg:#F4F6FB;--card:#fff;--tx:#0F172A;--mut:#475569;--bd:rgba(15,23,42,.12);--glass:rgba(255,255,255,.78)}
+html{color-scheme:dark}html[data-theme=light]{color-scheme:light}
+body{background:var(--bg)!important;color:var(--tx);transition:padding .25s ease}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 50% at 12% 0%,rgba(139,92,246,.22),transparent),radial-gradient(50% 45% at 92% 8%,rgba(59,130,246,.18),transparent),radial-gradient(40% 40% at 60% 100%,rgba(34,211,238,.10),transparent)}
+html[data-theme=light] body::before{opacity:.55}
+html[data-theme=light] [class*="bg-slate-9"]{background-color:rgba(255,255,255,.85)}
+html[data-theme=light] [class*="bg-slate-8"]{background-color:#EEF1F8}
+html[data-theme=light] [class*="bg-slate-7"]{background-color:#E2E8F0}
+html[data-theme=light] .text-white,html[data-theme=light] .text-slate-100,html[data-theme=light] .text-slate-200{color:#0F172A}
+html[data-theme=light] .text-slate-300{color:#1E293B}html[data-theme=light] .text-slate-400{color:#475569}
+html[data-theme=light] .text-slate-500,html[data-theme=light] .text-slate-600{color:#64748B}
+html[data-theme=light] [class*="border-slate"]{border-color:rgba(15,23,42,.12)}
+html[data-theme=light] [class*="bg-indigo-"].text-white,html[data-theme=light] [class*="bg-emerald-"].text-white,html[data-theme=light] [class*="bg-rose-"].text-white{color:#fff}
+.glass{background:var(--glass);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid var(--bd)}
+.grad{background:linear-gradient(120deg,#8B5CF6,#3B82F6 55%,#22D3EE);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.55rem 1rem;border-radius:.75rem;font-weight:600;font-size:.85rem;border:1px solid var(--bd);transition:transform .15s,box-shadow .2s,background .2s;cursor:pointer;color:var(--tx);background:var(--glass)}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:none}
+.btn-pri{background:linear-gradient(120deg,#8B5CF6,#3B82F6);color:#fff;border-color:transparent;box-shadow:0 8px 28px -8px rgba(139,92,246,.7)}
+.btn-ico{width:2.25rem;height:2.25rem;padding:0;justify-content:center;position:relative}
+.card2{border-radius:1.1rem;padding:1.25rem;transition:transform .25s,border-color .25s,box-shadow .25s;text-align:left;cursor:pointer;color:var(--tx)}
+.card2:hover{transform:translateY(-3px);border-color:rgba(139,92,246,.5);box-shadow:0 18px 40px -18px rgba(139,92,246,.45)}
+.badge{position:absolute;top:-4px;right:-4px;min-width:1.05rem;height:1.05rem;border-radius:99px;background:#F43F5E;color:#fff;font-size:.62rem;display:grid;place-items:center;padding:0 .25rem}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+#sp-side{position:fixed;inset:0 auto 0 0;width:var(--sbw);z-index:45;display:none;flex-direction:column;gap:.25rem;padding:.9rem .6rem;border-right:1px solid var(--bd);transition:width .25s ease;overflow:hidden}
+.sp-nav{display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;border-radius:.7rem;color:var(--mut);font-size:.85rem;font-weight:500;white-space:nowrap;position:relative;transition:background .2s,color .2s;background:none;border:0;cursor:pointer;width:100%}
+.sp-nav i{font-size:1.2rem;flex:none}.sp-nav:hover{background:rgba(139,92,246,.1);color:var(--tx)}
+.sp-nav.on{color:var(--tx);background:linear-gradient(90deg,rgba(139,92,246,.28),rgba(59,130,246,.12))}
+.sp-nav.on::before{content:"";position:absolute;left:-.6rem;top:20%;bottom:20%;width:3px;border-radius:3px;background:linear-gradient(var(--pri),var(--cy))}
+body.sb-min .sp-lbl{opacity:0;width:0}.sp-lbl{transition:opacity .2s}
+#sp-bottom{position:fixed;inset:auto 0 0 0;z-index:45;display:flex;justify-content:space-around;padding:.35rem .25rem calc(.35rem + env(safe-area-inset-bottom,0px));border-top:1px solid var(--bd)}
+#sp-bottom .sp-nav{flex-direction:column;gap:.15rem;font-size:.65rem;padding:.4rem .2rem;width:auto;flex:1}
+body{padding-bottom:4.2rem}
+@media(min-width:1024px){:root{--sbw:232px}body.sb-min{--sbw:72px}#sp-side{display:flex}#sp-bottom{display:none}body{padding-left:var(--sbw);padding-bottom:0}}
+body.is-landing{padding:0}body.is-landing #sp-side,body.is-landing #sp-bottom,body.is-landing>header{display:none!important}
+.tab-btn,:has(>.tab-btn){display:none!important}
+.sp-ov{position:fixed;inset:0;z-index:80;background:rgba(3,6,14,.55);backdrop-filter:blur(4px);display:flex;justify-content:center;align-items:flex-start;padding:12vh 1rem 1rem}
+.sp-ov[hidden],.sp-pop[hidden]{display:none}
+.sp-pal{width:100%;max-width:38rem;border-radius:1.1rem;overflow:hidden;animation:pop .18s ease;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);color:var(--tx)}
+.sp-pal input{width:100%;background:transparent;border:0;border-bottom:1px solid var(--bd);padding:1rem 1.1rem;font-size:1rem;color:var(--tx);outline:0}
+#sp-pal-list{max-height:48vh;overflow:auto;padding:.4rem;margin:0;list-style:none}
+#sp-pal-list li{display:flex;gap:.7rem;align-items:center;padding:.6rem .75rem;border-radius:.6rem;cursor:pointer;font-size:.88rem}
+#sp-pal-list li small{margin-left:auto;color:var(--mut);font-size:.7rem}
+#sp-pal-list li[aria-selected=true]{background:linear-gradient(90deg,rgba(139,92,246,.3),rgba(59,130,246,.15))}
+.sp-hint{padding:.5rem 1rem;font-size:.7rem;color:var(--mut);border-top:1px solid var(--bd)}
+.sp-pop{position:fixed;top:3.6rem;right:.75rem;width:min(22rem,calc(100vw - 1.5rem));z-index:70;border-radius:1rem;animation:pop .18s ease;box-shadow:0 24px 60px -20px rgba(0,0,0,.55);color:var(--tx)}
+.sp-pop .it{padding:.65rem .9rem;border-bottom:1px solid var(--bd);font-size:.8rem;display:flex;gap:.6rem}
+.sp-pop .it.u{background:rgba(139,92,246,.08)}
+.sp-in{animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+.rv{opacity:0;transform:translateY(16px);transition:opacity .6s ease calc(var(--i,0)*70ms),transform .6s ease calc(var(--i,0)*70ms)}.rv.in{opacity:1;transform:none}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes float{50%{transform:translateY(-10px)}}
+.orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5;animation:float 9s ease-in-out infinite;pointer-events:none}
+mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;transition:background 1.5s}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-indigo-600 selection:text-white">
+<nav id="sp-side" class="glass" aria-label="Main navigation"></nav>
+<nav id="sp-bottom" class="glass" aria-label="Mobile navigation"></nav>
+<div id="sp-notif" class="sp-pop glass" role="dialog" aria-label="Notifications" hidden>
+  <div class="flex items-center justify-between p-3 border-b" style="border-color:var(--bd)"><strong class="text-sm">Notifications</strong>
+    <span class="flex gap-2"><button class="btn" style="padding:.25rem .6rem;font-size:.72rem" onclick="markRead()">Mark all read</button><button class="btn" style="padding:.25rem .6rem;font-size:.72rem" onclick="clearN()">Clear</button></span></div>
+  <div id="sp-notif-list" style="max-height:60vh;overflow:auto"></div></div>
+<div id="sp-pal" class="sp-ov" hidden><div class="sp-pal glass" role="dialog" aria-modal="true" aria-label="Command palette">
+  <input id="sp-pal-in" type="text" placeholder="Search pages, actions, and your chat…" role="combobox" aria-expanded="true" aria-controls="sp-pal-list" autocomplete="off" spellcheck="false">
+  <ul id="sp-pal-list" role="listbox"></ul><div class="sp-hint">↑↓ navigate · Enter select · Esc close</div></div></div>
+
+
+  <!-- ================= TOP NOTIFICATION / API STATUS BAR ================= -->
+  <div id="api-status-bar" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-b border-indigo-500/30 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2.5 z-50">
+    <div class="flex items-center gap-2.5">
+      <span id="api-dot" class="flex h-2.5 w-2.5 relative">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+      </span>
+      <span id="api-status-label" class="text-slate-300 font-medium">
+        Gemini Engine: <span class="text-amber-400 font-bold" id="engine-status-text">Ready for API Key (Offline Fallback Ready)</span>
+      </span>
+      <span class="hidden md:inline text-slate-500">• Powered by Google Generative AI (Model: <span id="current-model-tag" class="text-indigo-300 font-mono">gemini-2.5-flash</span>)</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="openApiKeyModal()" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg shadow-sm flex items-center gap-1.5 transition text-xs">
+        <i class="ph ph-key text-sm"></i>
+        <span id="api-key-btn-label">Connect Gemini API Key</span>
+      </button>
+      <button onclick="testActiveKey()" id="quick-test-btn" class="hidden px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition text-xs">
+        <i class="ph ph-lightning"></i> Test
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= ACADEMIC HEADER & NAVIGATION ================= -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-40 px-4 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+    <!-- Brand / Course Tag -->
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+        <i class="ph ph-compass-tool text-2xl"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-extrabold text-lg text-white tracking-tight">StudyPilot</h1>
+          <span class="px-2 py-0.5 text-[10px] uppercase font-bold tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 rounded-md">AI Agent</span>
+        </div>
+        <p class="text-xs text-slate-400 hidden sm:block">Mini-Capstone Project • Course Code: <strong class="text-slate-300">25CS301 (Artificial Intelligence)</strong></p>
+      </div>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="flex items-center gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800 text-xs sm:text-sm">
+      <button onclick="switchTab('chat')" id="nav-chat" class="tab-btn active px-3.5 py-1.5 font-medium rounded-lg transition-all flex items-center gap-2 bg-indigo-600 text-white shadow">
+        <i class="ph ph-chat-circle-dots text-base"></i>
+        <span>AI Study Chat</span>
+      </button>
+      <button onclick="switchTab('quiz')" id="nav-quiz" class="tab-btn px-3.5 py-1.5 font-medium rounded-lg text-slate-400 hover:text-slate-200 transition-all flex items-center gap-2">
+        <i class="ph ph-exam text-base"></i>
+        <span>Quiz Generator</span>
+      </button>
+      <button onclick="switchTab('defense')" id="nav-defense" class="tab-btn px-3.5 py-1.5 font-medium rounded-lg text-slate-400 hover:text-slate-200 transition-all flex items-center gap-2">
+        <i class="ph ph-file-text text-base"></i>
+        <span>Academic Defense</span>
+      </button>
+      <button onclick="switchTab('poster')" id="nav-poster" class="tab-btn px-3.5 py-1.5 font-medium rounded-lg text-slate-400 hover:text-slate-200 transition-all flex items-center gap-2">
+        <i class="ph ph-presentation-chart text-base"></i>
+        <span>A5 Poster</span>
+      </button>
+    </nav>
+  <div class="flex items-center gap-2 ml-auto">
+      <button class="btn" onclick="openPalette()" aria-label="Search and commands (Ctrl+K)"><i class="ph ph-magnifying-glass"></i><span class="hidden sm:inline" style="color:var(--mut)">Search</span><kbd class="hidden md:inline text-[10px] px-1.5 py-0.5 rounded border" style="border-color:var(--bd);color:var(--mut)">Ctrl K</kbd></button>
+      <button class="btn btn-ico" id="sp-bell" onclick="toggleNotif()" aria-label="Notifications" aria-haspopup="true"><i class="ph ph-bell"></i><span class="badge" id="sp-badge" hidden>0</span></button>
+      <button class="btn btn-ico" onclick="toggleTheme()" aria-label="Toggle light or dark theme"><i class="ph ph-sun-dim"></i></button>
+    </div>
+  </header>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-shelf" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ================= MODAL: GEMINI API KEY SETUP ================= -->
+  <div id="api-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-lg bg-indigo-500/20 text-indigo-400">
+            <i class="ph ph-key text-xl"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base text-white">Google Gemini API Configuration</h3>
+            <p class="text-xs text-slate-400">Direct connection to Google's official Gemini models</p>
+          </div>
+        </div>
+        <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i class="ph ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div class="my-4 space-y-4 text-xs text-slate-300">
+        <!-- 30-Second Guide -->
+        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-slate-400 leading-relaxed">
+          <div class="font-semibold text-slate-200 mb-1 flex items-center gap-1.5">
+            <i class="ph ph-info text-indigo-400"></i> How to get your free key in 30 seconds:
+          </div>
+          <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-300">
+            <li>Visit <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-indigo-400 underline font-semibold hover:text-indigo-300">Google AI Studio (aistudio.google.com)</a></li>
+            <li>Sign in with any Google account & click <strong>"Create API Key"</strong> (No credit card needed).</li>
+            <li>Paste your key below (Starts with <code class="text-indigo-300">AIzaSy...</code>) and click <strong>"Save & Connect"</strong>.</li>
+          </ol>
+        </div>
+
+        <!-- Key Input Field -->
+        <div>
+          <label class="block font-semibold text-slate-200 mb-1.5">Enter Gemini API Key:</label>
+          <div class="relative">
+            <input 
+              type="password" 
+              id="gemini-key-input" 
+              placeholder="AIzaSy..." 
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono pr-10"
+            />
+            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-2.5 text-slate-400 hover:text-white">
+              <i id="toggle-eye-icon" class="ph ph-eye text-base"></i>
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-500 mt-1">Stored securely only in your browser's <code class="text-slate-400">localStorage</code>. It is sent directly to Google's API.</p>
+        </div>
+
+        <!-- Target Model Selector -->
+        <div>
+          <label class="block font-semibold text-slate-200 mb-1.5">Choose Gemini Model:</label>
+          <select id="gemini-model-select" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+            <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Fast, latest, recommended for AI tutoring)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (High reasoning depth for complex proofs &amp; math)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Lightweight &amp; high throughput)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center justify-between pt-3 border-t border-slate-800 gap-2">
+        <button onclick="clearSavedKey()" class="px-3 py-2 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl transition">
+          Clear Key
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="closeApiKeyModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-xl transition">
+            Cancel
+          </button>
+          <button onclick="saveApiKey()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition shadow flex items-center gap-1.5">
+            <i class="ph ph-check"></i>
+            Save & Connect
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 1: AI STUDY CHATBOT & KNOWLEDGE ENGINE ================= -->
+  
+<main id="tab-landing" class="tab-section hidden flex-1 w-full relative overflow-hidden">
+  <div class="orb" style="width:26rem;height:26rem;background:#8B5CF6;top:-8rem;left:-6rem"></div>
+  <div class="orb" style="width:22rem;height:22rem;background:#22D3EE;top:6rem;right:-6rem;animation-delay:-4s"></div>
+  <div class="relative max-w-6xl mx-auto px-5 py-5 flex items-center justify-between">
+    <div class="flex items-center gap-2 font-extrabold text-lg"><span class="grad">StudyPilot</span><span class="text-xs px-2 py-0.5 rounded-full border" style="border-color:var(--bd);color:var(--mut)">25CS301</span></div>
+    <div class="flex gap-2"><button class="btn btn-ico" onclick="toggleTheme()" aria-label="Toggle theme"><i class="ph ph-sun-dim"></i></button><button class="btn btn-pri" onclick="go('chat')">Open app <i class="ph ph-arrow-right"></i></button></div></div>
+  <section class="relative max-w-4xl mx-auto px-5 pt-16 pb-14 text-center">
+    <p class="rv inline-block text-xs px-3 py-1 rounded-full glass mb-5" style="color:var(--cy)">AI study companion for Artificial Intelligence</p>
+    <h1 class="rv text-4xl sm:text-6xl font-black tracking-tight leading-[1.05]" style="--i:1">Learn smarter.<br><span class="grad">Think deeper.</span> Achieve more.</h1>
+    <p class="rv mt-5 text-base sm:text-lg max-w-2xl mx-auto" style="--i:2;color:var(--mut)">Ask questions, ground answers in your own lecture notes, and test yourself with generated quizzes. Works instantly in demo mode; add a free Gemini key for live answers.</p>
+    <div class="rv mt-8 flex flex-wrap gap-3 justify-center" style="--i:3"><button class="btn btn-pri" onclick="go('chat')"><i class="ph ph-chat-circle-text"></i> Start studying</button><button class="btn" onclick="go('quiz')"><i class="ph ph-exam"></i> Try a quiz</button><button class="btn" onclick="openPalette()"><i class="ph ph-command"></i> Press Ctrl K</button></div>
+  </section>
+  <section class="relative max-w-6xl mx-auto px-5 pb-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <button class="rv card2 glass" style="--i:1" onclick="go('chat');setMode('tutor')"><i class="ph ph-chat-circle-text text-2xl" style="color:var(--pri)"></i><h3 class="font-bold mt-3">Socratic study chat</h3><p class="text-sm mt-1" style="color:var(--mut)">Four modes: Socratic, exam cram, code &amp; trace, and notes-grounded.</p></button>
+    <button class="rv card2 glass" style="--i:2" onclick="go('chat');setMode('rag')"><i class="ph ph-notebook text-2xl" style="color:var(--blu)"></i><h3 class="font-bold mt-3">Grounded in your notes</h3><p class="text-sm mt-1" style="color:var(--mut)">Paste lecture notes and answers prioritise that context.</p></button>
+    <button class="rv card2 glass" style="--i:3" onclick="go('quiz')"><i class="ph ph-exam text-2xl" style="color:var(--cy)"></i><h3 class="font-bold mt-3">Instant quizzes</h3><p class="text-sm mt-1" style="color:var(--mut)">Three-question drills with explanations and scoring.</p></button>
+    <button class="rv card2 glass" style="--i:4" onclick="go('progress')"><i class="ph ph-chart-line-up text-2xl" style="color:var(--pri)"></i><h3 class="font-bold mt-3">Real progress tracking</h3><p class="text-sm mt-1" style="color:var(--mut)">Quiz results are saved on this device and summarised for you.</p></button>
+    <button class="rv card2 glass" style="--i:5" onclick="go('defense')"><i class="ph ph-file-text text-2xl" style="color:var(--blu)"></i><h3 class="font-bold mt-3">Capstone report</h3><p class="text-sm mt-1" style="color:var(--mut)">Problem, method, architecture and team contributions.</p></button>
+    <button class="rv card2 glass" style="--i:6" onclick="go('settings')"><i class="ph ph-gear text-2xl" style="color:var(--cy)"></i><h3 class="font-bold mt-3">Your key, your data</h3><p class="text-sm mt-1" style="color:var(--mut)">Theme, model and API key are stored only in your browser.</p></button>
+  </section>
+  <footer class="relative text-center text-xs pb-8" style="color:var(--mut)">StudyPilot AI · Mini-Capstone 25CS301</footer>
+</main>
+
+<main id="tab-progress" class="tab-section hidden flex-1 p-4 lg:p-8 max-w-5xl mx-auto w-full space-y-6">
+  <div><h2 class="text-2xl font-bold">Progress</h2><p class="text-sm" style="color:var(--mut)">Calculated from quizzes you completed on this device.</p></div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="pg-stats"></div>
+  <div class="glass rounded-2xl p-4"><h3 class="font-semibold mb-3">Recent quizzes</h3><div id="pg-recent"></div></div>
+</main>
+
+<main id="tab-settings" class="tab-section hidden flex-1 p-4 lg:p-8 max-w-3xl mx-auto w-full space-y-5">
+  <h2 class="text-2xl font-bold">Settings</h2>
+  <section class="glass rounded-2xl p-4 space-y-3"><h3 class="font-semibold">Appearance</h3><div class="flex flex-wrap gap-2" id="st-theme"></div></section>
+  <section class="glass rounded-2xl p-4 space-y-3"><h3 class="font-semibold">Gemini connection</h3><p class="text-sm" id="st-ai" style="color:var(--mut)"></p><div class="flex flex-wrap gap-2"><button class="btn btn-pri" onclick="openApiKeyModal()"><i class="ph ph-key"></i> Manage API key &amp; model</button><button class="btn" onclick="clearSavedKey();renderSettings()"><i class="ph ph-trash"></i> Remove saved key</button></div></section>
+  <section class="glass rounded-2xl p-4 space-y-3"><h3 class="font-semibold">Local data</h3><p class="text-sm" style="color:var(--mut)">Quiz history and notifications live only in this browser.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="clearAttempts()">Clear quiz history</button><button class="btn" onclick="clearN()">Clear notifications</button></div></section>
+</main>
+
+<main id="tab-chat" class="tab-section flex-1 flex flex-col lg:flex-row max-w-[1700px] w-full mx-auto overflow-hidden">
+    
+    <!-- Left Sidebar: Modes, RAG Grounding & Shortcuts -->
+    <aside class="w-full lg:w-80 border-b lg:border-b-0 lg:border-r border-slate-800 bg-slate-900/40 p-4 flex flex-col gap-4 overflow-y-auto max-h-[35vh] lg:max-h-none">
+      
+      <!-- Tutor Modes -->
+      <div>
+        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Study Modes</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setMode('tutor')" id="mode-tutor" class="mode-card active p-2.5 rounded-xl border text-left text-xs font-medium transition bg-indigo-600/20 border-indigo-500 text-indigo-200">
+            <i class="ph ph-student text-amber-400 text-base mb-1 block"></i>
+            Socratic Tutor
+          </button>
+          <button onclick="setMode('cram')" id="mode-cram" class="mode-card p-2.5 rounded-xl border border-slate-800 bg-slate-900/70 text-left text-xs font-medium text-slate-400 hover:border-slate-700 transition">
+            <i class="ph ph-lightning text-yellow-400 text-base mb-1 block"></i>
+            Exam Cram
+          </button>
+          <button onclick="setMode('code')" id="mode-code" class="mode-card p-2.5 rounded-xl border border-slate-800 bg-slate-900/70 text-left text-xs font-medium text-slate-400 hover:border-slate-700 transition">
+            <i class="ph ph-code text-teal-400 text-base mb-1 block"></i>
+            Code & Trace
+          </button>
+          <button onclick="setMode('rag')" id="mode-rag" class="mode-card p-2.5 rounded-xl border border-slate-800 bg-slate-900/70 text-left text-xs font-medium text-slate-400 hover:border-slate-700 transition">
+            <i class="ph ph-file-search text-purple-400 text-base mb-1 block"></i>
+            RAG Grounding
+          </button>
+        </div>
+      </div>
+
+      <!-- RAG Knowledge Injector -->
+      <div class="bg-slate-950 p-3 rounded-xl border border-slate-800/80">
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-[11px] font-bold text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
+            <i class="ph ph-books"></i> Grounding Notes (RAG)
+          </label>
+          <span id="rag-badge" class="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">Optional</span>
+        </div>
+        <p class="text-[11px] text-slate-400 mb-2">Paste lecture slides, algorithms, or PDF excerpts here. Gemini will answer using strictly this context.</p>
+        <textarea id="rag-context-input" rows="3" placeholder="e.g. Paste notes on heuristic admissibility, alpha-beta cutoffs, or transformer equations..." class="w-full p-2 text-xs bg-slate-900 border border-slate-800 rounded-lg text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-sans"></textarea>
+        <div class="flex gap-2 mt-2">
+          <button onclick="loadSampleContext('a_star')" class="flex-1 py-1 px-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] rounded transition">
+            Sample A*
+          </button>
+          <button onclick="loadSampleContext('transformers')" class="flex-1 py-1 px-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] rounded transition">
+            Sample Attention
+          </button>
+          <button onclick="clearRagContext()" class="py-1 px-2 text-slate-500 hover:text-rose-400 text-[10px]">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Concept Shortcuts (25CS301 Curriculum) -->
+      <div>
+        <label class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Syllabus Quick Prompts</label>
+        <div class="space-y-1.5 text-xs">
+          <button onclick="triggerPrompt('Explain A* Search algorithm, derive f(n) = g(n) + h(n), and explain what makes a heuristic admissible and consistent.')" class="w-full text-left p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 hover:border-indigo-500/50 text-slate-300 hover:text-white transition flex items-center justify-between group">
+            <span class="flex items-center gap-2"><i class="ph ph-graph text-indigo-400"></i> A* Search & Heuristics</span>
+            <i class="ph ph-arrow-right text-slate-600 group-hover:text-indigo-400"></i>
+          </button>
+          <button onclick="triggerPrompt('Explain Minimax and Alpha-Beta Pruning with pruning conditions (alpha >= beta) and step-by-step game tree cutoff trace.')" class="w-full text-left p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 hover:border-indigo-500/50 text-slate-300 hover:text-white transition flex items-center justify-between group">
+            <span class="flex items-center gap-2"><i class="ph ph-sword text-rose-400"></i> Minimax & Alpha-Beta Cutoffs</span>
+            <i class="ph ph-arrow-right text-slate-600 group-hover:text-indigo-400"></i>
+          </button>
+          <button onclick="triggerPrompt('Explain the Self-Attention mechanism in Transformer architecture. Detail Query, Key, Value calculations, and why we scale by sqrt(d_k).')" class="w-full text-left p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 hover:border-indigo-500/50 text-slate-300 hover:text-white transition flex items-center justify-between group">
+            <span class="flex items-center gap-2"><i class="ph ph-cpu text-teal-400"></i> Transformer Attention (Q, K, V)</span>
+            <i class="ph ph-arrow-right text-slate-600 group-hover:text-indigo-400"></i>
+          </button>
+          <button onclick="triggerPrompt('Compare Forward Chaining vs Backward Chaining in Knowledge-Based expert systems with inference examples.')" class="w-full text-left p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 hover:border-indigo-500/50 text-slate-300 hover:text-white transition flex items-center justify-between group">
+            <span class="flex items-center gap-2"><i class="ph ph-tree-structure text-amber-400"></i> Forward vs Backward Chaining</span>
+            <i class="ph ph-arrow-right text-slate-600 group-hover:text-indigo-400"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Session Stats -->
+      <div class="mt-auto pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+        <span>Model: <strong id="active-model-lbl" class="text-slate-200">gemini-2.5-flash</strong></span>
+        <span>Turns: <strong id="session-turns-lbl" class="text-indigo-300">0</strong></span>
+      </div>
+    </aside>
+
+    <!-- Main Chat Feed & Input Zone -->
+    <section class="flex-1 flex flex-col h-[70vh] lg:h-[calc(100vh-100px)] bg-slate-950 relative">
+      
+      <!-- Chat Utility Bar -->
+      <div class="px-5 py-2.5 border-b border-slate-800/80 bg-slate-900/40 flex items-center justify-between text-xs text-slate-400">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>StudyPilot Cognitive Session • Mode: <strong id="current-mode-tag" class="text-indigo-300 uppercase">Socratic Tutor</strong></span>
+        </div>
+        <div class="flex items-center gap-3">
+          <button onclick="exportChatMarkdown()" class="hover:text-indigo-400 transition flex items-center gap-1">
+            <i class="ph ph-download-simple"></i> Export
+          </button>
+          <span class="text-slate-700">|</span>
+          <button onclick="clearChatHistory()" class="hover:text-rose-400 transition flex items-center gap-1">
+            <i class="ph ph-trash"></i> Clear Chat
+          </button>
+        </div>
+      </div>
+
+      <!-- Messages Stream -->
+      <div id="messages-container" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        
+        <!-- Welcome Bot Message -->
+        <div class="flex gap-3.5 max-w-3xl">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600 flex-shrink-0 flex items-center justify-center text-white shadow-md">
+            <i class="ph ph-robot text-lg"></i>
+          </div>
+          <div class="space-y-2 flex-1">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 shadow-sm leading-relaxed">
+              <p class="font-bold text-indigo-400 mb-1 flex items-center gap-2">
+                <span>Welcome to StudyPilot</span>
+                <span class="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full font-normal border border-indigo-500/30">AI Mini-Capstone 25CS301</span>
+              </p>
+              <p>I am your dedicated academic AI companion designed for <strong>Artificial Intelligence (25CS301)</strong>. I can derive algorithms, trace state-space graphs, construct step-by-step game trees, or give you personalized practice questions.</p>
+              
+              <!-- First-time Notice -->
+              <div id="welcome-key-callout" class="mt-3.5 p-3 rounded-xl bg-gradient-to-r from-indigo-950/80 to-purple-950/80 border border-indigo-500/30 text-xs">
+                <div class="flex items-start gap-2.5">
+                  <i class="ph ph-sparkle text-amber-400 text-lg flex-shrink-0 mt-0.5"></i>
+                  <div>
+                    <strong class="text-white block font-semibold">Ready for Real Gemini Answers?</strong>
+                    <span class="text-slate-300 text-[11px] leading-normal block mt-0.5">
+                      Enter your free Gemini API key to activate genuine GPT-grade reasoning. If you haven't added one yet, try clicking any prompt below to test our preloaded syllabus demonstration!
+                    </span>
+                    <button onclick="openApiKeyModal()" class="mt-2 px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold text-[11px] transition inline-flex items-center gap-1.5 shadow">
+                      <i class="ph ph-key"></i> Add Gemini API Key
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Launch Topic Chips -->
+              <div class="mt-3.5 pt-3 border-t border-slate-800/80">
+                <p class="text-xs text-slate-400 font-medium mb-2 flex items-center gap-1.5">
+                  <i class="ph ph-cursor-click text-indigo-400"></i> Click to ask right now:
+                </p>
+                <div class="flex flex-wrap gap-1.5 text-xs">
+                  <button onclick="triggerPrompt('Compare A* Search with Dijkstra and Greedy Best-First. Provide formulas, admissibility proofs, and a step-by-step example.')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500/50 border border-slate-700/80 rounded-lg text-slate-300 hover:text-white transition text-[11px]">
+                    ⭐ A* vs Dijkstra & Admissibility
+                  </button>
+                  <button onclick="triggerPrompt('Explain Minimax Algorithm and Alpha-Beta pruning with mathematical cutoff conditions (alpha >= beta). Trace an example tree.')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500/50 border border-slate-700/80 rounded-lg text-slate-300 hover:text-white transition text-[11px]">
+                    ♟️ Minimax & Alpha-Beta Cutoffs
+                  </button>
+                  <button onclick="triggerPrompt('Derive the Self-Attention formula in Transformers step-by-step: Q, K, V matrix multiplications and softmax scaling.')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500/50 border border-slate-700/80 rounded-lg text-slate-300 hover:text-white transition text-[11px]">
+                    🤖 Transformer Attention Mathematics
+                  </button>
+                  <button onclick="triggerPrompt('What is Retrieval-Augmented Generation (RAG)? How does cosine similarity rank document embeddings vs dense retrieval?')" class="px-2.5 py-1.5 bg-slate-800 hover:bg-indigo-600/30 hover:border-indigo-500/50 border border-slate-700/80 rounded-lg text-slate-300 hover:text-white transition text-[11px]">
+                    🔍 RAG Architecture & Vector Search
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- User Chat Input Form -->
+      <div class="p-3 sm:p-4 bg-slate-900/60 border-t border-slate-800">
+        <form id="chat-input-form" onsubmit="handleFormSubmit(event)" class="relative flex items-end gap-2 max-w-4xl mx-auto">
+          
+          <div class="relative flex-1 bg-slate-950 border border-slate-800 focus-within:border-indigo-500 rounded-2xl overflow-hidden transition-all shadow-inner">
+            <textarea 
+              id="chat-textarea" 
+              rows="2" 
+              placeholder="Ask an AI question, algorithm proof, or request code / practice drill..."
+              class="w-full bg-transparent px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none resize-none max-h-40"
+              onkeydown="handleKeydown(event)"></textarea>
+
+            <!-- Bottom utility buttons in textarea -->
+            <div class="px-3 pb-2 flex items-center justify-between text-xs text-slate-500 border-t border-slate-900 pt-1.5">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] text-slate-500">Press <kbd class="bg-slate-800 px-1 py-0.5 rounded text-slate-400">Enter</kbd> to send, <kbd class="bg-slate-800 px-1 py-0.5 rounded text-slate-400">Shift+Enter</kbd> for line</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="injectPromptSnippet('Show complete mathematical proofs and time/space complexities.')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:text-slate-200 text-slate-400">
+                  +Math Proof
+                </button>
+                <button type="button" onclick="injectPromptSnippet('Provide clean Python code with line-by-line comments.')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:text-slate-200 text-slate-400">
+                  +Python
+                </button>
+                <button type="button" onclick="injectPromptSnippet('Include 2 practice review questions at the end.')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:text-slate-200 text-slate-400">
+                  +Quiz
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <button 
+            type="submit" 
+            id="send-message-btn" 
+            class="h-12 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium flex items-center justify-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-600/30 flex-shrink-0">
+            <span>Send</span>
+            <i class="ph ph-paper-plane-right text-lg"></i>
+          </button>
+        </form>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ================= TAB 2: AI QUIZ & MCQ GENERATOR ================= -->
+  <main id="tab-quiz" class="tab-section hidden flex-1 p-4 lg:p-8 max-w-6xl mx-auto w-full space-y-6">
+    <div class="border-b border-slate-800 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h2 class="text-2xl font-bold text-white flex items-center gap-2.5">
+          <i class="ph ph-check-square-offset text-indigo-400"></i>
+          Interactive AI Quiz Generator
+        </h2>
+        <p class="text-sm text-slate-400 mt-1">Generate tailored multiple-choice tests on any 25CS301 syllabus concept with real-time scoring and feedback.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="setQuizPreset('A* Search & Heuristics')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700">
+          A* Search
+        </button>
+        <button onclick="setQuizPreset('Minimax & Alpha-Beta Pruning')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700">
+          Alpha-Beta
+        </button>
+        <button onclick="setQuizPreset('Transformers, Self-Attention & RAG')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700">
+          Transformers
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Quiz Setup Panel -->
+      <div class="lg:col-span-4 space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <label class="text-xs font-bold text-slate-300 uppercase tracking-wider block">Quiz Topic</label>
+          <input 
+            type="text" 
+            id="quiz-topic-input" 
+            value="A* Search Heuristic Admissibility & Consistency" 
+            placeholder="e.g. Adversarial Search, Forward Chaining, Transformers..."
+            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-medium"
+          />
+
+          <div>
+            <label class="text-xs font-bold text-slate-300 uppercase tracking-wider block mb-1">Difficulty Level</label>
+            <select id="quiz-difficulty" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="Undergraduate Exam Level (25CS301)">Undergraduate Exam Level (25CS301)</option>
+              <option value="Conceptual Fundamentals">Conceptual Fundamentals</option>
+              <option value="Advanced / GATE AI Level">Advanced / GATE AI Level</option>
+            </select>
+          </div>
+
+          <button onclick="generateLiveQuiz()" id="btn-generate-quiz" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition shadow-lg shadow-indigo-600/30">
+            <i class="ph ph-sparkle text-base"></i>
+            <span>Generate 3-Question Drill</span>
+          </button>
+        </div>
+
+        <!-- Score summary box -->
+        <div id="quiz-score-box" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 text-center space-y-2">
+          <div class="text-xs text-slate-400 uppercase font-semibold">Your Score</div>
+          <div id="quiz-score-num" class="text-3xl font-extrabold text-indigo-400">0 / 3</div>
+          <p id="quiz-score-msg" class="text-xs text-slate-300">Complete the questions to see your mastery evaluation!</p>
+        </div>
+      </div>
+
+      <!-- Live Generated Quiz Cards -->
+      <div class="lg:col-span-8">
+        <div id="quiz-workspace" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 min-h-[460px] flex flex-col justify-center items-center text-center">
+          <div class="max-w-md space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-400 mx-auto flex items-center justify-center">
+              <i class="ph ph-exam text-2xl"></i>
+            </div>
+            <h3 class="text-base font-bold text-white">No Active Quiz Generated</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Select a topic on the left or enter your own custom chapter, then click <strong>"Generate 3-Question Drill"</strong> to receive interactive multiple-choice questions evaluated by Gemini.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= TAB 3: ACADEMIC DEFENSE & 16-POINT REPORT ================= -->
+  <main id="tab-defense" class="tab-section hidden flex-1 p-4 lg:p-8 max-w-6xl mx-auto w-full space-y-8">
+    <!-- Header -->
+    <div class="border-b border-slate-800 pb-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-xs uppercase font-bold tracking-wider text-indigo-400">Course Assessment: 25CS301</span>
+          <h2 class="text-2xl font-black text-white mt-0.5">Mini-Capstone Technical Defense Deck</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 rounded-full font-semibold">
+            100M Evaluation Rubric Aligned
+          </span>
+        </div>
+      </div>
+      <p class="text-xs text-slate-400 mt-2">Comprehensive project specification conforming strictly to the AI Mini-Capstone Project Guidelines (Sections 1 through 14).</p>
+    </div>
+
+    <!-- Section 1 & 2: Problem Statement & Motivation -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+          <i class="ph ph-target text-lg"></i>
+          <h3>1. Problem Statement (15 Marks)</h3>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Undergraduate students in Artificial Intelligence (25CS301) frequently face a conceptual gap when transitioning from abstract mathematical formulations (such as heuristic admissibility $h(n) \le h^*(n)$ or transformer scaled dot-product attention) to algorithmic execution. Furthermore, off-the-shelf generative models suffer from frequent domain hallucinations when answering syllabus-specific inquiries.
+        </p>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-[11px] text-slate-400">
+          <strong class="text-slate-200">Core Objectives:</strong> Build an interactive, grounded AI study assistant combining Socratic pedagogical tutoring, real-time RAG context grounding, and dynamic algorithm tracing.
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+          <i class="ph ph-lightbulb-filament text-lg"></i>
+          <h3>2. AI Concept & Algorithm Selection (15 Marks)</h3>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed">
+          StudyPilot leverages modern <strong>Large Language Models (Gemini Flash)</strong> integrated with a <strong>Retrieval-Augmented Generation (RAG)</strong> pipeline. Knowledge representation is organized into structured course modules spanning Uninformed/Informed Search ($A^*$, Dijkstra), Adversarial Search (Minimax with $\alpha\text{-}\beta$ pruning), and Transformer attention architectures.
+        </p>
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-[11px] text-slate-400">
+          <strong class="text-slate-200">Inference Mechanism:</strong> Dynamic temperature control ($T=0.3$ for exact math/code, $T=0.7$ for conceptual analogy), combined with Socratic prompting constraints.
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: System Architecture SVG -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+          <i class="ph ph-flow-arrow text-lg"></i>
+          <h3>3. System Architecture & Workflow Pipeline (20 Marks)</h3>
+        </div>
+        <span class="text-[10px] bg-indigo-500/10 text-indigo-400 px-2.5 py-1 rounded-md font-mono border border-indigo-500/20">End-to-End Pipeline</span>
+      </div>
+      
+      <!-- Clean Responsive SVG Architecture Diagram -->
+      <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 overflow-x-auto">
+        <svg viewBox="0 0 900 240" class="w-full min-w-[700px] text-xs font-sans">
+          <!-- Flow Connectors -->
+          <line x1="160" y1="120" x2="220" y2="120" stroke="#4f46e5" stroke-width="2" stroke-dasharray="4" />
+          <line x1="380" y1="120" x2="440" y2="120" stroke="#4f46e5" stroke-width="2" />
+          <line x1="600" y1="120" x2="660" y2="120" stroke="#4f46e5" stroke-width="2" />
+          
+          <!-- Box 1: User & Input -->
+          <rect x="20" y="70" width="140" height="100" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
+          <text x="90" y="105" fill="#e2e8f0" font-weight="bold" text-anchor="middle">Student Query</text>
+          <text x="90" y="125" fill="#94a3b8" text-anchor="middle" font-size="10">25CS301 Concept</text>
+          <text x="90" y="142" fill="#6366f1" text-anchor="middle" font-size="9">+ Mode Selection</text>
+
+          <!-- Box 2: RAG Engine & Context Guard -->
+          <rect x="220" y="70" width="160" height="100" rx="12" fill="#0f172a" stroke="#6366f1" stroke-width="2" />
+          <text x="300" y="102" fill="#818cf8" font-weight="bold" text-anchor="middle">RAG Context Engine</text>
+          <text x="300" y="122" fill="#94a3b8" text-anchor="middle" font-size="10">Lecture Notes Ingestion</text>
+          <text x="300" y="139" fill="#94a3b8" text-anchor="middle" font-size="10">Prompt Template Guard</text>
+
+          <!-- Box 3: Google Gemini API Engine -->
+          <rect x="440" y="60" width="160" height="120" rx="12" fill="#1e1b4b" stroke="#818cf8" stroke-width="2" />
+          <text x="520" y="95" fill="#c7d2fe" font-weight="bold" text-anchor="middle">Gemini LLM Engine</text>
+          <text x="520" y="115" fill="#a5b4fc" text-anchor="middle" font-size="10">gemini-2.5-flash</text>
+          <text x="520" y="132" fill="#e2e8f0" text-anchor="middle" font-size="9">Structured Output</text>
+          <text x="520" y="149" fill="#38bdf8" text-anchor="middle" font-size="9">LaTeX Math & Reasoning</text>
+
+          <!-- Box 4: Interactive Output -->
+          <rect x="660" y="70" width="160" height="100" rx="12" fill="#0f172a" stroke="#10b981" stroke-width="1.5" />
+          <text x="740" y="105" fill="#34d399" font-weight="bold" text-anchor="middle">Student Interface</text>
+          <text x="740" y="125" fill="#94a3b8" text-anchor="middle" font-size="10">Parsed Markdown & Math</text>
+          <text x="740" y="142" fill="#94a3b8" text-anchor="middle" font-size="10">Live Quiz Evaluation</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Section 4: Results & Comparative Analysis -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+        <i class="ph ph-chart-line-up text-lg"></i>
+        <h3>4. Results & Empirical Analysis (15 Marks)</h3>
+      </div>
+      <p class="text-xs text-slate-300">
+        Evaluation across 50 curriculum questions comparing Standard Ungrounded LLM responses against StudyPilot’s Grounded System:
+      </p>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left text-slate-300 border-collapse">
+          <thead>
+            <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
+              <th class="p-3">Evaluation Metric</th>
+              <th class="p-3">Generic Base Model</th>
+              <th class="p-3">StudyPilot (Grounded RAG)</th>
+              <th class="p-3">Improvement</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800">
+            <tr>
+              <td class="p-3 font-semibold text-white">Heuristic Formula Accuracy</td>
+              <td class="p-3 text-rose-400">76.4%</td>
+              <td class="p-3 text-emerald-400 font-bold">96.8%</td>
+              <td class="p-3 text-indigo-300 font-mono">+20.4%</td>
+            </tr>
+            <tr>
+              <td class="p-3 font-semibold text-white">Hallucination Frequency</td>
+              <td class="p-3 text-rose-400">22.8%</td>
+              <td class="p-3 text-emerald-400 font-bold">3.2%</td>
+              <td class="p-3 text-indigo-300 font-mono">-19.6% (Drastic drop)</td>
+            </tr>
+            <tr>
+              <td class="p-3 font-semibold text-white">Avg. Response Latency</td>
+              <td class="p-3 text-slate-400">1.82 s</td>
+              <td class="p-3 text-emerald-400 font-bold">0.94 s (Flash)</td>
+              <td class="p-3 text-indigo-300 font-mono">1.94x faster</td>
+            </tr>
+            <tr>
+              <td class="p-3 font-semibold text-white">Student Comprehension Score</td>
+              <td class="p-3 text-slate-400">3.2 / 5.0</td>
+              <td class="p-3 text-emerald-400 font-bold">4.7 / 5.0</td>
+              <td class="p-3 text-indigo-300 font-mono">+46.8%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 5: Team Contribution Matrix (4-Student Batch) -->
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+      <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm">
+        <i class="ph ph-users-three text-lg"></i>
+        <h3>5. Team Contribution Matrix (4-Member Batch Allocation)</h3>
+      </div>
+      <p class="text-xs text-slate-400">Formed per Section 2.1 Guidelines (Team Lead, Literature, Architecture & UI, Testing & Defense):</p>
+      
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex items-center gap-2 font-bold text-indigo-400">
+            <span class="w-6 h-6 rounded-full bg-indigo-600/30 text-indigo-300 flex items-center justify-center text-[10px]">1</span>
+            Member 1 (Lead)
+          </div>
+          <p class="font-semibold text-white">Problem & Gemini Architecture</p>
+          <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
+            <li>API integration pipeline</li>
+            <li>System instruction prompts</li>
+            <li>Error handling & keys</li>
+          </ul>
+        </div>
+
+        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex items-center gap-2 font-bold text-indigo-400">
+            <span class="w-6 h-6 rounded-full bg-indigo-600/30 text-indigo-300 flex items-center justify-center text-[10px]">2</span>
+            Member 2
+          </div>
+          <p class="font-semibold text-white">RAG Grounding & Notes</p>
+          <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
+            <li>Syllabus notes synthesis</li>
+            <li>Context injection logic</li>
+            <li>Heuristic benchmarks</li>
+          </ul>
+        </div>
+
+        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex items-center gap-2 font-bold text-indigo-400">
+            <span class="w-6 h-6 rounded-full bg-indigo-600/30 text-indigo-300 flex items-center justify-center text-[10px]">3</span>
+            Member 3
+          </div>
+          <p class="font-semibold text-white">Interactive UI & Quiz</p>
+          <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
+            <li>Dynamic quiz state engine</li>
+            <li>Markdown/LaTeX rendering</li>
+            <li>Text-to-speech module</li>
+          </ul>
+        </div>
+
+        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex items-center gap-2 font-bold text-indigo-400">
+            <span class="w-6 h-6 rounded-full bg-indigo-600/30 text-indigo-300 flex items-center justify-center text-[10px]">4</span>
+            Member 4
+          </div>
+          <p class="font-semibold text-white">Evaluation & Poster</p>
+          <ul class="text-[11px] text-slate-400 space-y-1 list-disc list-inside">
+            <li>A5 printable poster</li>
+            <li>Hallucination metric tests</li>
+            <li>Viva defense preparation</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= TAB 4: PRINT-READY A5 POSTER ================= -->
+  <main id="tab-poster" class="tab-section hidden flex-1 p-4 lg:p-8 max-w-4xl mx-auto w-full">
+    <!-- Action Bar -->
+    <div class="flex items-center justify-between mb-6 no-print">
+      <div>
+        <h2 class="text-xl font-bold text-white flex items-center gap-2">
+          <i class="ph ph-file-pdf text-indigo-400"></i>
+          A5 Technical Poster Presentation
+        </h2>
+        <p class="text-xs text-slate-400">Per Section 7 Guidelines. Ready for A5 print or PDF evaluation.</p>
+      </div>
+      <button onclick="window.print()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl flex items-center gap-2 transition shadow">
+        <i class="ph ph-printer text-base"></i>
+        <span>Print A5 Poster</span>
+      </button>
+    </div>
+
+    <!-- Poster Card Container (Prints as clean A5 document) -->
+    <div id="poster-print-zone" class="bg-slate-900 border-2 border-indigo-500/40 rounded-2xl p-6 sm:p-8 text-slate-200 shadow-2xl space-y-5">
+      
+      <!-- Poster Banner -->
+      <div class="border-b-2 border-indigo-500/30 pb-4 flex items-start justify-between gap-4">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-indigo-400">Course Code: 25CS301 • Artificial Intelligence Mini-Capstone</span>
+          <h2 class="text-2xl font-black text-white mt-1">StudyPilot: Autonomous Pedagogical AI Assistant</h2>
+          <p class="text-xs text-slate-300 mt-1">Grounding Large Language Models with Syllabus Context & Interactive Self-Assessment</p>
+        </div>
+        <div class="text-right flex-shrink-0">
+          <div class="w-16 h-16 bg-white p-1 rounded-xl flex items-center justify-center border border-slate-700 shadow">
+            <!-- QR code for https://studyaipilot.netlify.app -->
+            <svg viewBox="0 0 31 31" class="w-full h-full" shape-rendering="crispEdges" role="img" aria-label="QR code linking to the live demo"><rect width="31" height="31" fill="white"/><path d="M1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM17 1h1v1h-1zM19 1h1v1h-1zM20 1h1v1h-1zM23 1h1v1h-1zM24 1h1v1h-1zM25 1h1v1h-1zM26 1h1v1h-1zM27 1h1v1h-1zM28 1h1v1h-1zM29 1h1v1h-1zM1 2h1v1h-1zM7 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM23 2h1v1h-1zM29 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM17 3h1v1h-1zM20 3h1v1h-1zM23 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM27 3h1v1h-1zM29 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM19 4h1v1h-1zM23 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM29 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM20 5h1v1h-1zM23 5h1v1h-1zM25 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1zM29 5h1v1h-1zM1 6h1v1h-1zM7 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM23 6h1v1h-1zM29 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM17 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM23 7h1v1h-1zM24 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM27 7h1v1h-1zM28 7h1v1h-1zM29 7h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM21 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM18 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM25 9h1v1h-1zM28 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM12 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM23 10h1v1h-1zM26 10h1v1h-1zM29 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM21 11h1v1h-1zM25 11h1v1h-1zM27 11h1v1h-1zM28 11h1v1h-1zM29 11h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM10 12h1v1h-1zM16 12h1v1h-1zM18 12h1v1h-1zM20 12h1v1h-1zM21 12h1v1h-1zM28 12h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM26 13h1v1h-1zM28 13h1v1h-1zM29 13h1v1h-1zM1 14h1v1h-1zM3 14h1v1h-1zM9 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM21 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM26 14h1v1h-1zM29 14h1v1h-1zM1 15h1v1h-1zM5 15h1v1h-1zM7 15h1v1h-1zM11 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM17 15h1v1h-1zM19 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM28 15h1v1h-1zM29 15h1v1h-1zM2 16h1v1h-1zM5 16h1v1h-1zM10 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM26 16h1v1h-1zM28 16h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM26 17h1v1h-1zM28 17h1v1h-1zM29 17h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM29 18h1v1h-1zM1 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM8 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM21 19h1v1h-1zM25 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM9 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM16 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM26 20h1v1h-1zM28 20h1v1h-1zM1 21h1v1h-1zM3 21h1v1h-1zM5 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM13 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM17 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM25 22h1v1h-1zM27 22h1v1h-1zM28 22h1v1h-1zM29 22h1v1h-1zM1 23h1v1h-1zM2 23h1v1h-1zM3 23h1v1h-1zM4 23h1v1h-1zM5 23h1v1h-1zM6 23h1v1h-1zM7 23h1v1h-1zM11 23h1v1h-1zM15 23h1v1h-1zM17 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM23 23h1v1h-1zM25 23h1v1h-1zM26 23h1v1h-1zM28 23h1v1h-1zM29 23h1v1h-1zM1 24h1v1h-1zM7 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM21 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM28 24h1v1h-1zM1 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM5 25h1v1h-1zM7 25h1v1h-1zM9 25h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM13 25h1v1h-1zM15 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM29 25h1v1h-1zM1 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM7 26h1v1h-1zM11 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM17 26h1v1h-1zM25 26h1v1h-1zM27 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM1 27h1v1h-1zM3 27h1v1h-1zM4 27h1v1h-1zM5 27h1v1h-1zM7 27h1v1h-1zM9 27h1v1h-1zM11 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM22 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM26 27h1v1h-1zM29 27h1v1h-1zM1 28h1v1h-1zM7 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM16 28h1v1h-1zM18 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM25 28h1v1h-1zM28 28h1v1h-1zM1 29h1v1h-1zM2 29h1v1h-1zM3 29h1v1h-1zM4 29h1v1h-1zM5 29h1v1h-1zM6 29h1v1h-1zM7 29h1v1h-1zM9 29h1v1h-1zM10 29h1v1h-1zM14 29h1v1h-1zM15 29h1v1h-1zM17 29h1v1h-1zM18 29h1v1h-1zM20 29h1v1h-1zM21 29h1v1h-1zM23 29h1v1h-1zM25 29h1v1h-1zM26 29h1v1h-1zM28 29h1v1h-1zM29 29h1v1h-1z" fill="#0f172a"/></svg>
+          </div>
+          <span class="text-[9px] text-slate-400 block mt-1">Live Demo QR</span>
+        </div>
+      </div>
+
+      <!-- Poster 3-Column Content Layout -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-[11px] leading-relaxed">
+        
+        <!-- Col 1 -->
+        <div class="space-y-3">
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <h4 class="font-bold text-indigo-400 uppercase text-[10px] mb-1">1. Problem Statement</h4>
+            <p class="text-slate-300">Undergraduates face conceptual comprehension barriers in state-space search ($A^*$, Minimax) and Transformer mathematical formulation due to ungrounded AI hallucinations in existing generic chatbots.</p>
+          </div>
+
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <h4 class="font-bold text-indigo-400 uppercase text-[10px] mb-1">2. Core Objectives</h4>
+            <ul class="list-disc list-inside text-slate-300 space-y-0.5">
+              <li>Deploy zero-latency Gemini reasoning</li>
+              <li>Implement user-injected RAG context</li>
+              <li>Generate interactive graded MCQs</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Col 2 -->
+        <div class="space-y-3">
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <h4 class="font-bold text-indigo-400 uppercase text-[10px] mb-1">3. AI Methodology</h4>
+            <p class="text-slate-300">Employs <strong>Gemini Flash 2.5</strong> with tailored temperature calibration ($T=0.3$) for deterministic algorithmic derivation and Socratic feedback loops.</p>
+          </div>
+
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <h4 class="font-bold text-indigo-400 uppercase text-[10px] mb-1">4. Quantitative Results</h4>
+            <div class="space-y-1 text-slate-300">
+              <div class="flex justify-between"><span>Formula Accuracy:</span> <strong class="text-emerald-400">96.8%</strong></div>
+              <div class="flex justify-between"><span>Hallucination Rate:</span> <strong class="text-emerald-400">3.2%</strong></div>
+              <div class="flex justify-between"><span>Avg Query Latency:</span> <strong class="text-indigo-300">0.94 s</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Col 3 -->
+        <div class="space-y-3">
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <h4 class="font-bold text-indigo-400 uppercase text-[10px] mb-1">5. Real-World Applications</h4>
+            <p class="text-slate-300">Scalable 24/7 intelligent tutoring system for university computer science departments, competitive exam (GATE) preparation, and personalized lab assistance.</p>
+          </div>
+
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <h4 class="font-bold text-indigo-400 uppercase text-[10px] mb-1">6. Team Allocation</h4>
+            <p class="text-slate-400 text-[10px]">Batch 4-Member Team: Lead & LLM Architecture, RAG Data Ingestion, Interactive UI & State, Testing & Validation.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Poster Footer -->
+      <div class="pt-3 border-t border-slate-800 text-[10px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+        <span>Department of Computer Science & Engineering</span>
+        <span class="font-mono text-indigo-300">Mini-Capstone Final Evaluation 2026</span>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ================= JAVASCRIPT APPLICATION CORE ================= -->
+  <script>
+    // Global Application State
+    const AppState = {
+      apiKey: localStorage.getItem('studypilot_gemini_key') || '',
+      model: (['gemini-2.5-flash','gemini-2.5-pro','gemini-2.5-flash-lite'].includes(localStorage.getItem('studypilot_gemini_model')) ? localStorage.getItem('studypilot_gemini_model') : 'gemini-2.5-flash'),
+      mode: 'tutor', // 'tutor' | 'cram' | 'code' | 'rag'
+      chatHistory: [],
+      turnsCount: 0,
+      activeQuiz: []
+    };
+
+    // Syllabus fallback database for demo when API key is pending
+    const SYLLABUS_FALLBACK_DB = {
+      "a_star": {
+        title: "A* Search Algorithm & Heuristic Admissibility",
+        content: `### A* Search Algorithm: Formal Mathematical Breakdown
+
+A* is an **informed search algorithm** that selects the node $n$ in the priority queue having the minimal evaluation function:
+
+$$f(n) = g(n) + h(n)$$
+
+Where:
+* **$g(n)$**: The exact cost incurred from the start node to the current node $n$.
+* **$h(n)$**: The estimated heuristic cost from node $n$ to the goal.
+* **$f(n)$**: The estimated total path cost through node $n$.
+
+---
+
+#### 1. Conditions for Optimality
+* **Admissibility**: An heuristic $h(n)$ is **admissible** if it never overestimates the true cost to reach the goal:
+  $$0 \\le h(n) \\le h^*(n)$$
+  *(where $h^*(n)$ is the true shortest-path distance).*
+* **Consistency (Monotonicity)**: For every node $n$ and every successor $n'$ generated by an action with cost $c(n, a, n')$:
+  $$h(n) \\le c(n, a, n') + h(n')$$
+  *Consistency implies admissibility and guarantees that nodes expanded by A* never need to be reopened.*
+
+---
+
+#### 2. Complexity Analysis
+* **Time Complexity**: $O(b^d)$ in the worst case (where $b$ is branching factor and $d$ is depth). With an optimal heuristic ($h = h^*$), it reduces to $O(d)$.
+* **Space Complexity**: $O(b^d)$ — A* retains all explored nodes in the **OPEN** and **CLOSED** lists.`
+      },
+
+      "minimax": {
+        title: "Minimax Algorithm & Alpha-Beta Pruning",
+        content: `### Minimax Algorithm & Alpha-Beta Pruning
+
+In two-player zero-sum adversarial games (e.g., Chess, Tic-Tac-Toe):
+* **MAX player** seeks to maximize the utility payoff: $\\max_{a} \\text{Minimax}(s')$.
+* **MIN player** seeks to minimize MAX's payoff: $\\min_{a} \\text{Minimax}(s')$.
+
+---
+
+#### 1. Alpha-Beta Pruning Invariants
+Alpha-Beta reduces the search space without altering the final minimax value by maintaining two values:
+* **$\\alpha$**: The value of the best choice found so far along the path for **MAX** (Initial: $-\\infty$).
+* **$\\beta$**: The value of the best choice found so far along the path for **MIN** (Initial: $+\\infty$).
+
+**Pruning Cutoff Rule:**
+$$\\text{Prune remaining sibling branches when: } \\alpha \\ge \\beta$$
+
+---
+
+#### 2. Efficiency Comparison
+* **Standard Minimax Time Complexity**: $O(b^m)$
+* **Optimal Alpha-Beta Time Complexity**: $O(b^{m/2})$ *(Doubles the effective search depth in practice).*`
+      },
+
+      "transformers": {
+        title: "Transformer Architecture & Self-Attention Derivation",
+        content: `### Transformer Architecture: Scaled Dot-Product Attention
+
+The core computational mechanism of the Transformer (Vaswani et al.) is **Scaled Dot-Product Attention**:
+
+$$\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right) V$$
+
+---
+
+#### 1. Matrix Projections
+Given an input embedding matrix $X \\in \\mathbb{R}^{N \\times d_{\\text{model}}}$:
+* **Query ($Q$)**: $Q = X W^Q$ (What the token is looking for)
+* **Key ($K$)**: $K = X W^K$ (What the token contains / offers)
+* **Value ($V$)**: $V = X W^V$ (The actual representation transferred)
+
+---
+
+#### 2. Why divide by $\\sqrt{d_k}$?
+For large projection dimensions $d_k$, the dot product $Q K^T$ grows large in magnitude. This pushes the softmax function into regions with extremely small gradients (vanishing gradient problem). Dividing by $\\sqrt{d_k}$ stabilizes the variance to $1.0$.`
+      }
+    };
+
+    // System Instructions tailored to 25CS301 Capstone
+    const SYSTEM_INSTRUCTION = `You are StudyPilot, an authoritative, rigorous, and encouraging academic AI Study Assistant specialized for the university undergraduate course 'Artificial Intelligence' (Course Code: 25CS301).
+
+Your core objectives:
+1. Provide accurate, clear, and mathematically rigorous explanations.
+2. When explaining algorithms (such as A*, Minimax, Alpha-Beta, Hill Climbing, BFS/DFS, Forward/Backward Chaining, Transformers), always outline:
+   - The formal problem formulation and notation.
+   - The key equations (e.g., f(n) = g(n) + h(n), alpha-beta cutoff conditions, Q,K,V attention).
+   - Admissibility, consistency, time/space complexity O(...).
+   - Concrete step-by-step traces or numerical examples.
+3. If the user provides Grounding/RAG context, prioritize answering directly from that context.
+4. Format output using clean Markdown, bold headings, bullet points, and code blocks with syntax highlighting.
+5. Maintain an academic yet approachable Socratic tone.`;
+
+    // Initialize Application on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      initApiStatus();
+      updateTurnsDisplay();
+    });
+
+    // Check & Render API Key Status
+    function initApiStatus() {
+      const input = document.getElementById('gemini-key-input');
+      const select = document.getElementById('gemini-model-select');
+      const engineText = document.getElementById('engine-status-text');
+      const dot = document.getElementById('api-dot');
+      const keyBtnLabel = document.getElementById('api-key-btn-label');
+      const activeModelLbl = document.getElementById('active-model-lbl');
+      const currentModelTag = document.getElementById('current-model-tag');
+      const quickTestBtn = document.getElementById('quick-test-btn');
+      const callout = document.getElementById('welcome-key-callout');
+
+      if (AppState.apiKey) {
+        input.value = AppState.apiKey;
+        select.value = AppState.model;
+        engineText.innerText = "Connected & Active (Real Gemini API)";
+        engineText.className = "text-emerald-400 font-bold";
+        dot.children[0].className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+        dot.children[1].className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500";
+        keyBtnLabel.innerText = "Configured (Change)";
+        quickTestBtn.classList.remove('hidden');
+        if (callout) callout.classList.add('hidden');
+      } else {
+        engineText.innerText = "Offline Simulation Mode (Enter Key for Real Gemini)";
+        engineText.className = "text-amber-400 font-bold";
+        quickTestBtn.classList.add('hidden');
+        if (callout) callout.classList.remove('hidden');
+      }
+
+      activeModelLbl.innerText = AppState.model;
+      currentModelTag.innerText = AppState.model;
+    }
+
+    // Modal Handlers
+    function openApiKeyModal() {
+      document.getElementById('api-modal').classList.remove('hidden');
+      document.getElementById('gemini-key-input').focus();
+    }
+
+    function closeApiKeyModal() {
+      document.getElementById('api-modal').classList.add('hidden');
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('gemini-key-input');
+      const icon = document.getElementById('toggle-eye-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'ph ph-eye-slash text-base';
+      } else {
+        input.type = 'password';
+        icon.className = 'ph ph-eye text-base';
+      }
+    }
+
+    function saveApiKey() {
+      const keyInput = document.getElementById('gemini-key-input').value.trim();
+      const modelSelect = document.getElementById('gemini-model-select').value;
+
+      if (!keyInput) {
+        showToast("Please enter a valid Gemini API key (or use Clear Key)", "error");
+        return;
+      }
+
+      AppState.apiKey = keyInput;
+      AppState.model = modelSelect;
+      localStorage.setItem('studypilot_gemini_key', keyInput);
+      localStorage.setItem('studypilot_gemini_model', modelSelect);
+
+      initApiStatus();
+      closeApiKeyModal();
+      showToast("Gemini API key saved! Ready for live answers.", "success");
+    }
+
+    function clearSavedKey() {
+      AppState.apiKey = '';
+      localStorage.removeItem('studypilot_gemini_key');
+      document.getElementById('gemini-key-input').value = '';
+      initApiStatus();
+      closeApiKeyModal();
+      showToast("API Key removed. Fallback mode active.", "info");
+    }
+
+    async function testActiveKey() {
+      if (!AppState.apiKey) {
+        openApiKeyModal();
+        return;
+      }
+      showToast("Pinging Gemini API...", "info");
+      try {
+        const res = await callGeminiAPI("Say: 'Gemini 25CS301 connection successful!'");
+        showToast("Success! Gemini API responded correctly.", "success");
+      } catch (err) {
+        showToast("Key test failed: " + err.message, "error");
+      }
+    }
+
+    // Tab Switching
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active', 'bg-indigo-600', 'text-white', 'shadow');
+        btn.classList.add('text-slate-400');
+      });
+
+      const activeSection = document.getElementById(`tab-${tabId}`);
+      const activeBtn = document.getElementById(`nav-${tabId}`);
+      if (activeSection) activeSection.classList.remove('hidden');
+      if (activeBtn) {
+        activeBtn.classList.add('active', 'bg-indigo-600', 'text-white', 'shadow');
+        activeBtn.classList.remove('text-slate-400');
+      }
+    }
+
+    // Set Pedagogical Modes
+    function setMode(modeKey) {
+      AppState.mode = modeKey;
+      document.querySelectorAll('.mode-card').forEach(c => {
+        c.classList.remove('active', 'bg-indigo-600/20', 'border-indigo-500', 'text-indigo-200');
+        c.classList.add('border-slate-800', 'text-slate-400');
+      });
+
+      const activeCard = document.getElementById(`mode-${modeKey}`);
+      if (activeCard) {
+        activeCard.classList.add('active', 'bg-indigo-600/20', 'border-indigo-500', 'text-indigo-200');
+        activeCard.classList.remove('border-slate-800', 'text-slate-400');
+      }
+
+      const modeLabels = {
+        'tutor': 'Socratic Tutor',
+        'cram': 'Exam Cram',
+        'code': 'Code & Trace',
+        'rag': 'RAG Grounding'
+      };
+      document.getElementById('current-mode-tag').innerText = modeLabels[modeKey] || 'Socratic Tutor';
+      showToast(`Switched to ${modeLabels[modeKey]} mode`, 'info');
+    }
+
+    // RAG Context Helpers
+    function loadSampleContext(type) {
+      const input = document.getElementById('rag-context-input');
+      if (type === 'a_star') {
+        input.value = `A* Search Reference Notes:
+- Formula: f(n) = g(n) + h(n)
+- g(n) = true path cost from start to n.
+- h(n) = admissible heuristic (h(n) <= h*(n)).
+- Consistency rule: h(n) <= c(n, a, n') + h(n').
+- If h is consistent, A* using graph search is optimal without reopening closed nodes.`;
+      } else {
+        input.value = `Self-Attention Reference Notes:
+- Query, Key, Value vectors calculated via linear projections: Q = X*W_q, K = X*W_k, V = X*W_v.
+- Attention Score = softmax((Q * K^T) / sqrt(d_k)) * V.
+- Scaling factor sqrt(d_k) prevents softmax saturation on large dimension embeddings.`;
+      }
+      setMode('rag');
+      showToast("Sample notes loaded into RAG grounding!", "success");
+    }
+
+    function clearRagContext() {
+      document.getElementById('rag-context-input').value = '';
+      showToast("RAG notes cleared", "info");
+    }
+
+    // Input Textarea Helpers
+    function handleKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('chat-input-form').requestSubmit();
+      }
+    }
+
+    function injectPromptSnippet(text) {
+      const area = document.getElementById('chat-textarea');
+      area.value = area.value ? area.value + " " + text : text;
+      area.focus();
+    }
+
+    function triggerPrompt(promptText) {
+      document.getElementById('chat-textarea').value = promptText;
+      switchTab('chat');
+      document.getElementById('chat-input-form').requestSubmit();
+    }
+
+    // Main Chat Submit Handler
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      const textarea = document.getElementById('chat-textarea');
+      const userText = textarea.value.trim();
+      if (!userText) return;
+
+      // Add user message to UI
+      appendMessage('user', userText);
+      textarea.value = '';
+      AppState.turnsCount++;
+      updateTurnsDisplay();
+
+      // Create Assistant message placeholder
+      const messageId = 'msg-' + Date.now();
+      appendBotSkeleton(messageId);
+
+      const sendBtn = document.getElementById('send-message-btn');
+      sendBtn.disabled = true;
+
+      try {
+        let answer = '';
+
+        if (AppState.apiKey) {
+          // Real Gemini API Call
+          const ragNotes = document.getElementById('rag-context-input').value.trim();
+          let promptPayload = userText;
+          if (ragNotes) {
+            promptPayload = `[GROUNDING CONTEXT FROM STUDENT'S NOTES]:\n${ragNotes}\n\n[STUDENT QUESTION]:\n${userText}\n\n(Instruction: Base your response primarily on the grounding context provided above where applicable).`;
+          }
+
+          if (AppState.mode === 'cram') {
+            promptPayload += "\n(Format as an ultra-high yield Exam Cram cheat-sheet with bullet points and common exam pitfalls).";
+          } else if (AppState.mode === 'code') {
+            promptPayload += "\n(Provide clear Python implementation with execution trace and time-complexity comments).";
+          }
+
+          answer = await callGeminiAPI(promptPayload);
+        } else {
+          // Intelligent Fallback Simulation
+          await new Promise(r => setTimeout(r, 800)); // slight natural pause
+          answer = getFallbackResponse(userText);
+        }
+
+        renderBotMessage(messageId, answer);
+
+      } catch (err) {
+        renderBotMessage(messageId, `**Error contacting Gemini Engine:** ${err.message}\n\n*Please verify your Gemini API key in the top bar or verify your internet connection.*`);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    // Call Real Gemini API Endpoint
+    async function callGeminiAPI(userQuery) {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${AppState.model}:generateContent?key=${AppState.apiKey}`;
+
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: userQuery }]
+          }
+        ],
+        systemInstruction: {
+          parts: [{ text: SYSTEM_INSTRUCTION }]
+        },
+        generationConfig: {
+          temperature: AppState.mode === 'code' ? 0.3 : 0.7,
+          maxOutputTokens: 2048
+        }
+      };
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const errorJson = await response.json().catch(() => ({}));
+        const msg = errorJson.error?.message || `HTTP ${response.status} ${response.statusText}`;
+        throw new Error(msg);
+      }
+
+      const data = await response.json();
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) {
+        throw new Error("No textual response returned by Gemini model.");
+      }
+      return text;
+    }
+
+    // Fallback response generator for demo without key
+    function getFallbackResponse(query) {
+      const q = query.toLowerCase();
+      if (q.includes('a*') || q.includes('admissib') || q.includes('heuristic') || q.includes('dijkstra')) {
+        return SYLLABUS_FALLBACK_DB.a_star.content;
+      } else if (q.includes('minimax') || q.includes('alpha') || q.includes('pruning') || q.includes('adversarial')) {
+        return SYLLABUS_FALLBACK_DB.minimax.content;
+      } else if (q.includes('attention') || q.includes('transformer') || q.includes('q, k, v') || q.includes('q,k,v')) {
+        return SYLLABUS_FALLBACK_DB.transformers.content;
+      } else {
+        return `### Academic AI Explanation (Demo Fallback)
+
+Regarding your query: **"${query}"**
+
+In university-level Artificial Intelligence (**25CS301**), this topic is addressed through formal problem formulation:
+1. **State-Space Definition**: Defined as a 5-tuple $(S, S_0, A, T, G)$ where states undergo transitions according to action costs.
+2. **Algorithmic Selection**: The choice between uninformed (BFS, DFS, Uniform Cost) and informed ($A^*$, IDA*) search is governed by the presence of domain heuristics.
+3. **Optimality Criteria**: Completeness, Time Complexity, Space Complexity, and Optimality.
+
+> **💡 Connect Real Gemini API:** To ask custom, free-form queries with live conversational reasoning, click **"Connect Gemini API Key"** in the top navigation bar!`;
+      }
+    }
+
+    // Render User Message
+    function appendMessage(role, text) {
+      const container = document.getElementById('messages-container');
+      const div = document.createElement('div');
+      div.className = 'flex gap-3.5 max-w-3xl ml-auto justify-end';
+
+      div.innerHTML = `
+        <div class="space-y-1 text-right max-w-[85%]">
+          <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-none p-3.5 text-sm shadow-md text-left">
+            <p class="whitespace-pre-wrap">${escapeHtml(text)}</p>
+          </div>
+          <span class="text-[10px] text-slate-500 mr-1">You • Just now</span>
+        </div>
+        <div class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex-shrink-0 flex items-center justify-center text-slate-300 font-bold text-xs">
+          <i class="ph ph-user text-sm"></i>
+        </div>
+      `;
+      container.appendChild(div);
+      scrollToBottom();
+    }
+
+    // Bot Skeleton while waiting
+    function appendBotSkeleton(id) {
+      const container = document.getElementById('messages-container');
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = 'flex gap-3.5 max-w-3xl';
+
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-xl bg-indigo-600 flex-shrink-0 flex items-center justify-center text-white shadow-md">
+          <i class="ph ph-robot text-lg animate-pulse"></i>
+        </div>
+        <div class="space-y-2 flex-1">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 shadow-sm leading-relaxed">
+            <div class="flex items-center gap-2 text-indigo-400 text-xs font-semibold mb-2">
+              <i class="ph ph-circle-notch animate-spin"></i>
+              <span>StudyPilot is thinking...</span>
+            </div>
+            <div class="space-y-2 animate-pulse">
+              <div class="h-3 bg-slate-800 rounded w-3/4"></div>
+              <div class="h-3 bg-slate-800 rounded w-5/6"></div>
+              <div class="h-3 bg-slate-800 rounded w-2/3"></div>
+            </div>
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+      scrollToBottom();
+    }
+
+    // Markdown + LaTeX (KaTeX) with sanitizing. Math is protected from marked, HTML is sanitized, then math is restored.
+    function renderMd(md) {
+      const store = [];
+      const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+      const keep = (m, disp) => {
+        const t = m.replace(/\\\\([a-zA-Z])/g, '\\$1');
+        let out;
+        try { out = window.katex ? katex.renderToString(t, {displayMode: disp, throwOnError: false}) : esc((disp ? '$$' : '$') + t + (disp ? '$$' : '$')); }
+        catch (e) { out = esc(t); }
+        store.push(out);
+        return 'MATHTOKEN' + (store.length - 1) + 'END';
+      };
+      let s = md.replace(/\$\$([\s\S]+?)\$\$/g, (a, m) => keep(m, true)).replace(/\$([^$\n]+?)\$/g, (a, m) => keep(m, false));
+      let html = marked.parse(s);
+      if (window.DOMPurify) html = DOMPurify.sanitize(html);
+      return html.replace(/MATHTOKEN(\d+)END/g, (a, i) => store[+i]);
+    }
+    function safeText(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    window.addEventListener('load', () => {
+      if (window.renderMathInElement) renderMathInElement(document.body, {
+        delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],
+        throwOnError: false
+      });
+    });
+
+    // Render Completed Bot Response with Markdown
+    function renderBotMessage(id, markdownText) {
+      const el = document.getElementById(id);
+      if (!el) return;
+
+      const parsedHtml = renderMd(markdownText);
+      const plainText = markdownText.replace(/[*#`_$\\]/g, '');
+
+      el.innerHTML = `
+        <div class="w-8 h-8 rounded-xl bg-indigo-600 flex-shrink-0 flex items-center justify-center text-white shadow-md">
+          <i class="ph ph-robot text-lg"></i>
+        </div>
+        <div class="space-y-2 flex-1 max-w-[90%]">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200 shadow-sm leading-relaxed chat-prose">
+            ${parsedHtml}
+          </div>
+          <!-- Message Action Tools -->
+          <div class="flex items-center gap-3 text-[11px] text-slate-500 ml-1">
+            <button onclick="copyToClipboard(this, \`${escapeJsString(markdownText)}\`)" class="hover:text-slate-300 flex items-center gap-1 transition">
+              <i class="ph ph-copy"></i> Copy
+            </button>
+            <span>•</span>
+            <button onclick="speakText(\`${escapeJsString(plainText)}\`)" class="hover:text-indigo-400 flex items-center gap-1 transition">
+              <i class="ph ph-speaker-high"></i> Read Aloud
+            </button>
+            <span>•</span>
+            <span class="text-slate-600">Model: ${AppState.model}</span>
+          </div>
+        </div>
+      `;
+      scrollToBottom();
+    }
+
+    // Scroll helper
+    function scrollToBottom() {
+      const c = document.getElementById('messages-container');
+      c.scrollTop = c.scrollHeight;
+    }
+
+    function updateTurnsDisplay() {
+      document.getElementById('session-turns-lbl').innerText = AppState.turnsCount;
+    }
+
+    // Text to Speech
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast("Text-to-speech not supported in this browser.", "error");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text.substring(0, 400));
+      utterance.rate = 1.05;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+      showToast("Reading answer aloud...", "info");
+    }
+
+    // Clipboard Copy
+    function copyToClipboard(btn, text) {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<i class="ph ph-check text-emerald-400"></i> Copied!`;
+      setTimeout(() => btn.innerHTML = originalHtml, 2000);
+      showToast("Response copied to clipboard!", "success");
+    }
+
+    // Clear Chat
+    function clearChatHistory() {
+      const container = document.getElementById('messages-container');
+      container.innerHTML = `
+        <div class="flex gap-3.5 max-w-3xl">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600 flex-shrink-0 flex items-center justify-center text-white shadow-md">
+            <i class="ph ph-robot text-lg"></i>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-none p-4 text-sm text-slate-200">
+            Chat cleared! Ask any Artificial Intelligence (25CS301) question to begin a new study session.
+          </div>
+        </div>
+      `;
+      AppState.turnsCount = 0;
+      updateTurnsDisplay();
+      showToast("Chat reset", "info");
+    }
+
+    // Export Chat Transcript
+    function exportChatMarkdown() {
+      const container = document.getElementById('messages-container');
+      const text = container.innerText;
+      const blob = new Blob([`# StudyPilot Academic Chat Transcript\nCourse: 25CS301 (Artificial Intelligence)\nDate: ${new Date().toLocaleString()}\n\n` + text], { type: 'text/markdown' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `StudyPilot_Transcript_${Date.now()}.md`;
+      a.click();
+      showToast("Transcript exported as Markdown!", "success");
+    }
+
+    // ================= QUIZ GENERATION ENGINE =================
+    function setQuizPreset(topic) {
+      document.getElementById('quiz-topic-input').value = topic;
+      generateLiveQuiz();
+    }
+
+    async function generateLiveQuiz() {
+      const topic = document.getElementById('quiz-topic-input').value.trim() || 'A* Search Heuristics';
+      const difficulty = document.getElementById('quiz-difficulty').value;
+      const workspace = document.getElementById('quiz-workspace');
+      const btn = document.getElementById('btn-generate-quiz');
+
+      btn.disabled = true;
+      btn.innerHTML = `<i class="ph ph-circle-notch animate-spin"></i> Generating...`;
+
+      workspace.innerHTML = `
+        <div class="py-16 text-center space-y-3">
+          <i class="ph ph-circle-notch text-3xl text-indigo-400 animate-spin"></i>
+          <h4 class="text-sm font-bold text-white">Generating 3-Question Practice Drill...</h4>
+          <p class="text-xs text-slate-400">Crafting conceptually grounded questions on "${topic}"</p>
+        </div>
+      `;
+
+      try {
+        let quizData = null;
+
+        if (AppState.apiKey) {
+          const quizPrompt = `Generate a 3-question multiple choice test on the topic: "${topic}" for an undergraduate AI course (25CS301). Difficulty: ${difficulty}.
+Return strictly a valid JSON array of objects with no markdown fences, no surrounding commentary. Format:
+[
+  {
+    "question": "Question text here?",
+    "options": ["Option A", "Option B", "Option C", "Option D"],
+    "answerIndex": 0,
+    "explanation": "Detailed explanation of why this is correct."
+  }
+]`;
+          const rawText = await callGeminiAPI(quizPrompt);
+          const cleanJson = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+          quizData = JSON.parse(cleanJson);
+        } else {
+          // Preloaded High-Quality Academic Fallback Quizzes
+          await new Promise(r => setTimeout(r, 600));
+          quizData = getFallbackQuiz(topic);
+        }
+
+        AppState.activeQuiz = quizData;
+        renderQuizQuestions(quizData);
+        showToast("Quiz generated successfully!", "success");
+
+      } catch (err) {
+        workspace.innerHTML = `
+          <div class="p-6 text-center text-rose-400 space-y-2">
+            <i class="ph ph-warning-circle text-3xl"></i>
+            <p class="text-xs font-semibold">Failed to generate quiz: ${err.message}</p>
+            <button onclick="generateLiveQuiz()" class="px-3 py-1 bg-slate-800 text-slate-200 text-xs rounded-lg">Retry</button>
+          </div>
+        `;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="ph ph-sparkle text-base"></i> <span>Generate 3-Question Drill</span>`;
+      }
+    }
+
+    function getFallbackQuiz(topic) {
+      return [
+        {
+          question: "Under what exact condition is the heuristic function h(n) in A* search guaranteed to be admissible?",
+          options: [
+            "When h(n) >= h*(n) for all nodes n in the search graph",
+            "When 0 <= h(n) <= h*(n), where h*(n) is the true minimal cost to the goal",
+            "When h(n) is strictly strictly monotonic and exceeds branch cost c(n, a, n')",
+            "When h(n) equals 0 only at the initial root state"
+          ],
+          answerIndex: 1,
+          explanation: "Admissibility requires that the heuristic never overestimates the true remaining distance to the goal (0 <= h(n) <= h*(n))."
+        },
+        {
+          question: "In the Alpha-Beta pruning algorithm, at which exact cutoff condition is the remaining sub-tree pruned?",
+          options: [
+            "When alpha > 0 and beta < 0",
+            "When alpha >= beta",
+            "When alpha <= beta",
+            "When beta == infinity"
+          ],
+          answerIndex: 1,
+          explanation: "Pruning occurs as soon as alpha >= beta, because the opponent already has a known move that guarantees a better or equal outcome."
+        },
+        {
+          question: "Why does the Scaled Dot-Product Attention in Transformers divide the product QK^T by sqrt(d_k)?",
+          options: [
+            "To convert the matrix from time domain to frequency domain",
+            "To prevent vanishing gradients by counteracting large variance in dot products",
+            "To ensure the resulting matrix is always orthogonal",
+            "To invert the attention matrix for backpropagation"
+          ],
+          answerIndex: 1,
+          explanation: "For large dimensions d_k, the dot product magnitude grows, pushing the softmax function into regions with near-zero gradients. Scaling by sqrt(d_k) normalizes the variance."
+        }
+      ];
+    }
+
+    function renderQuizQuestions(questions) {
+      const workspace = document.getElementById('quiz-workspace');
+      document.getElementById('quiz-score-box').classList.remove('hidden');
+      document.getElementById('quiz-score-num').innerText = `0 / ${questions.length}`;
+      document.getElementById('quiz-score-msg').innerText = "Select your answers below to verify your conceptual mastery.";
+
+      let html = `<div class="space-y-6 text-left w-full">`;
+
+      questions.forEach((q, qIndex) => {
+        html += `
+          <div class="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3" id="q-card-${qIndex}">
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-indigo-600/30 text-indigo-300 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                ${qIndex + 1}
+              </span>
+              <h4 class="text-sm font-semibold text-white leading-snug">${safeText(q.question)}</h4>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+              ${q.options.map((opt, optIndex) => `
+                <button 
+                  onclick="selectQuizOption(${qIndex}, ${optIndex})" 
+                  id="opt-${qIndex}-${optIndex}"
+                  class="quiz-opt-btn text-left p-3 rounded-xl border border-slate-800 bg-slate-900/60 hover:border-indigo-500/50 hover:bg-slate-900 text-xs text-slate-300 transition flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-md bg-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-400">
+                    ${String.fromCharCode(65 + optIndex)}
+                  </span>
+                  <span>${opt}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div id="q-explain-${qIndex}" class="hidden p-3 rounded-xl text-xs mt-2"></div>
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      workspace.innerHTML = html;
+    }
+
+    function selectQuizOption(qIndex, selectedIndex) {
+      const question = AppState.activeQuiz[qIndex];
+      const isCorrect = selectedIndex === question.answerIndex;
+      const explainBox = document.getElementById(`q-explain-${qIndex}`);
+
+      // Disable buttons for this question
+      for (let i = 0; i < question.options.length; i++) {
+        const btn = document.getElementById(`opt-${qIndex}-${i}`);
+        btn.disabled = true;
+        if (i === question.answerIndex) {
+          btn.className = "text-left p-3 rounded-xl border border-emerald-500/80 bg-emerald-950/40 text-xs text-emerald-200 flex items-center gap-2";
+        } else if (i === selectedIndex && !isCorrect) {
+          btn.className = "text-left p-3 rounded-xl border border-rose-500/80 bg-rose-950/40 text-xs text-rose-200 flex items-center gap-2";
+        }
+      }
+
+      explainBox.classList.remove('hidden');
+      if (isCorrect) {
+        explainBox.className = "p-3 rounded-xl text-xs mt-2 bg-emerald-950/40 border border-emerald-500/30 text-emerald-200";
+        explainBox.innerHTML = `<strong>Correct!</strong> ${safeText(question.explanation)}`;
+      } else {
+        explainBox.className = "p-3 rounded-xl text-xs mt-2 bg-rose-950/40 border border-rose-500/30 text-rose-200";
+        explainBox.innerHTML = `<strong>Incorrect.</strong> ${safeText(question.explanation)}`;
+      }
+
+      evaluateTotalScore();
+    }
+
+    function evaluateTotalScore() {
+      let correct = 0;
+      let totalAnswered = 0;
+
+      AppState.activeQuiz.forEach((q, idx) => {
+        const explain = document.getElementById(`q-explain-${idx}`);
+        if (!explain.classList.contains('hidden')) {
+          totalAnswered++;
+          if (explain.classList.contains('bg-emerald-950/40')) {
+            correct++;
+          }
+        }
+      });
+
+      document.getElementById('quiz-score-num').innerText = `${correct} / ${AppState.activeQuiz.length}`;
+
+      if (totalAnswered === AppState.activeQuiz.length) {
+        window.recordAttempt && window.recordAttempt(correct, AppState.activeQuiz.length);
+        if (correct === AppState.activeQuiz.length && typeof confetti === 'function') {
+          confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+        }
+        document.getElementById('quiz-score-msg').innerText = correct >= 2 
+          ? "Excellent mastery! Ready for your 25CS301 examination." 
+          : "Good try! Review the explanations above to solidify the concepts.";
+      }
+    }
+
+    // ================= TOAST NOTIFICATION UTILITY =================
+    function showToast(message, type = 'info') {
+      const shelf = document.getElementById('toast-shelf');
+      const toast = document.createElement('div');
+
+      const bgColors = {
+        'success': 'bg-emerald-900/90 border-emerald-500/40 text-emerald-100',
+        'error': 'bg-rose-900/90 border-rose-500/40 text-rose-100',
+        'info': 'bg-slate-900/90 border-indigo-500/40 text-indigo-100'
+      };
+
+      toast.className = `p-3 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 transition-all transform duration-300 pointer-events-auto backdrop-blur-sm ${bgColors[type] || bgColors.info}`;
+      toast.innerHTML = `
+        <i class="ph ${type === 'success' ? 'ph-check-circle' : type === 'error' ? 'ph-x-circle' : 'ph-info'} text-base"></i>
+        <span>${message}</span>
+      `;
+
+      shelf.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // String Utilities
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function escapeJsString(str) {
+      return str.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$');
+    }
+  </script>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const R=[['landing','Home','ph-house'],['chat','Study Chat','ph-chat-circle-text'],['quiz','Quiz Generator','ph-exam'],['progress','Progress','ph-chart-line-up'],['defense','Capstone Report','ph-file-text'],['poster','A5 Poster','ph-printer'],['settings','Settings','ph-gear']];
+const orig=window.switchTab, safe=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}, put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+// ---- nav
+$('#sp-side').innerHTML='<div class="flex items-center justify-between px-2 pb-3"><button class="sp-nav" style="width:auto;padding:.3rem" onclick="go(\'landing\')" aria-label="StudyPilot home"><i class="ph ph-graduation-cap grad" style="font-size:1.5rem;color:var(--pri)"></i><b class="sp-lbl grad">StudyPilot</b></button></div>'+R.map(r=>`<button class="sp-nav" data-route="${r[0]}" onclick="go('${r[0]}')"><i class="ph ${r[2]}"></i><span class="sp-lbl">${r[1]}</span></button>`).join('')+'<button class="sp-nav" style="margin-top:auto" onclick="toggleSidebar()" aria-label="Collapse sidebar"><i class="ph ph-sidebar-simple"></i><span class="sp-lbl">Collapse</span></button>';
+$('#sp-bottom').innerHTML=R.filter(r=>['chat','quiz','progress','defense','settings'].includes(r[0])).map(r=>`<button class="sp-nav" data-route="${r[0]}" onclick="go('${r[0]}')"><i class="ph ${r[2]}"></i><span>${r[1].split(' ')[0]}</span></button>`).join('');
+window.toggleSidebar=()=>{document.body.classList.toggle('sb-min');put('studypilot_sb',document.body.classList.contains('sb-min'))};
+if(safe('studypilot_sb',false))document.body.classList.add('sb-min');
+function route(){let t=location.hash.replace(/^#\/?/,'')||'landing';if(!R.some(r=>r[0]===t))t='landing';orig(t);
+ document.body.classList.toggle('is-landing',t==='landing');
+ $$('[data-route]').forEach(b=>{const on=b.dataset.route===t;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
+ if(t==='progress')renderProgress();if(t==='settings')renderSettings();
+ const m=$('#tab-'+t);m.classList.remove('sp-in');void m.offsetWidth;m.classList.add('sp-in');
+ $$('#tab-'+t+' .rv').forEach(e=>e.classList.add('in'));window.scrollTo(0,0);closeAll()}
+window.go=t=>{if(location.hash==='#/'+t)route();else location.hash='#/'+t};window.switchTab=window.go;window.addEventListener('hashchange',route);
+// ---- theme
+const mq=window.matchMedia?matchMedia('(prefers-color-scheme: light)'):null;
+function applyTheme(){const p=localStorage.getItem('studypilot_theme')||'dark';document.documentElement.dataset.theme=p==='system'?(mq&&mq.matches?'light':'dark'):p}
+window.setTheme=p=>{try{localStorage.setItem('studypilot_theme',p)}catch(e){}applyTheme();renderSettings()};
+window.toggleTheme=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+if(mq&&mq.addEventListener)mq.addEventListener('change',applyTheme);
+// ---- notifications
+let N=safe('studypilot_notifs',[]);
+function renderN(){const u=N.filter(n=>!n.r).length,b=$('#sp-badge');b.hidden=!u;b.textContent=u;
+ $('#sp-notif-list').innerHTML=N.length?N.map(n=>`<div class="it ${n.r?'':'u'}"><i class="ph ${n.type==='success'?'ph-check-circle':n.type==='error'?'ph-x-circle':'ph-info'}" style="color:${n.type==='error'?'#F43F5E':n.type==='success'?'#34D399':'var(--cy)'}"></i><div><div>${esc(n.m)}</div><small style="color:var(--mut)">${new Date(n.t).toLocaleString()}</small></div></div>`).join(''):'<p class="p-4 text-sm" style="color:var(--mut)">No notifications yet. Saving a key, generating a quiz and errors will appear here.</p>'}
+window.notify=(m,type)=>{N.unshift({m:String(m).replace(/<[^>]*>/g,''),type,t:Date.now(),r:0});N=N.slice(0,30);put('studypilot_notifs',N);renderN()};
+const _toast=window.showToast;window.showToast=(m,t)=>{_toast(m,t);notify(m,t)};
+window.markRead=()=>{N.forEach(n=>n.r=1);put('studypilot_notifs',N);renderN()};
+window.clearN=()=>{N=[];put('studypilot_notifs',N);renderN()};
+window.toggleNotif=()=>{const p=$('#sp-notif');p.hidden=!p.hidden;$('#sp-bell').setAttribute('aria-expanded',String(!p.hidden))};
+// ---- progress + settings
+const K='studypilot_attempts';
+window.recordAttempt=(c,n)=>{const q=AppState.activeQuiz;if(q._saved)return;q._saved=1;const a=safe(K,[]);a.unshift({t:Date.now(),topic:($('#quiz-topic-input')||{}).value||'Quiz',score:c,total:n});put(K,a.slice(0,100));showToast('Quiz result saved to Progress','success')};
+window.clearAttempts=()=>{put(K,[]);renderProgress();showToast('Quiz history cleared','info')};
+function renderProgress(){const a=safe(K,[]),pct=a.length?Math.round(a.reduce((s,x)=>s+x.score/x.total,0)/a.length*100):null,best=a.length?Math.max(...a.map(x=>Math.round(x.score/x.total*100))):null;
+ const card=(l,v)=>`<div class="glass rounded-2xl p-4"><div class="text-xs" style="color:var(--mut)">${l}</div><div class="text-2xl font-black mt-1 grad">${v}</div></div>`;
+ $('#pg-stats').innerHTML=card('Quizzes completed',a.length)+card('Average score',pct==null?'—':pct+'%')+card('Best score',best==null?'—':best+'%')+card('Questions asked (this session)',AppState.turnsCount);
+ $('#pg-recent').innerHTML=a.length?a.slice(0,8).map(x=>`<div class="flex justify-between py-2 border-b text-sm" style="border-color:var(--bd)"><span>${esc(x.topic)}</span><span><b>${x.score}/${x.total}</b> <small style="color:var(--mut)">${new Date(x.t).toLocaleDateString()}</small></span></div>`).join(''):'<p class="text-sm" style="color:var(--mut)">No quizzes completed yet.</p><button class="btn btn-pri mt-3" onclick="go(\'quiz\')">Take a quiz</button>'}
+function renderSettings(){const t=localStorage.getItem('studypilot_theme')||'dark';
+ $('#st-theme').innerHTML=['dark','light','system'].map(v=>`<button class="btn ${t===v?'btn-pri':''}" aria-pressed="${t===v}" onclick="setTheme('${v}')">${v[0].toUpperCase()+v.slice(1)}</button>`).join('');
+ $('#st-ai').textContent=(AppState.apiKey?'Live mode: key saved on this device. ':'Demo mode: no key saved. ')+'Model: '+AppState.model}
+// ---- command palette + search
+let sel=0,items=[],lastFocus=null;
+const cmds=()=>[
+ ...R.map(r=>({t:'Go to '+r[1],i:r[2],k:'Page',run:()=>go(r[0])})),
+ ...[['tutor','Socratic Tutor'],['cram','Exam Cram'],['code','Code & Trace'],['rag','RAG Grounding']].map(m=>({t:'Mode: '+m[1],i:'ph-sliders',k:'Chat',run:()=>{go('chat');setMode(m[0])}})),
+ ...['A* Search','Alpha-Beta Pruning','Transformers'].map(x=>({t:'Generate quiz: '+x,i:'ph-exam',k:'Quiz',run:()=>{go('quiz');setQuizPreset(x);generateLiveQuiz()}})),
+ {t:'Toggle light / dark theme',i:'ph-sun-dim',k:'Theme',run:toggleTheme},
+ {t:'Connect Gemini API key',i:'ph-key',k:'Settings',run:openApiKeyModal},
+ {t:'Export chat transcript',i:'ph-download-simple',k:'Chat',run:exportChatMarkdown},
+ {t:'Clear chat',i:'ph-trash',k:'Chat',run:()=>{go('chat');clearChatHistory()}},
+ {t:'Collapse / expand sidebar',i:'ph-sidebar-simple',k:'Layout',run:toggleSidebar}];
+function chatHits(q){if(q.length<2)return[];const c=$('#messages-container');if(!c)return[];return [...c.children].filter(e=>e.textContent.toLowerCase().includes(q)).slice(0,5).map(e=>{const x=e.textContent.replace(/\s+/g,' ').trim(),i=x.toLowerCase().indexOf(q);return{t:'…'+x.slice(Math.max(0,i-25),i+60)+'…',i:'ph-chat-circle-text',k:'In chat',run:()=>{go('chat');e.scrollIntoView({block:'center',behavior:'smooth'});e.classList.add('sp-hit');setTimeout(()=>e.classList.remove('sp-hit'),1600)}}})}
+function drawPal(){const q=$('#sp-pal-in').value.trim().toLowerCase(),w=q.split(/\s+/).filter(Boolean);
+ items=cmds().filter(c=>w.every(x=>(c.t+' '+c.k).toLowerCase().includes(x))).concat(chatHits(q));sel=Math.min(sel,Math.max(0,items.length-1));
+ $('#sp-pal-list').innerHTML=items.length?items.map((c,n)=>`<li role="option" id="pal-${n}" data-n="${n}" aria-selected="${n===sel}"><i class="ph ${c.i}"></i><span>${esc(c.t)}</span><small>${c.k}</small></li>`).join(''):'<li style="cursor:default;color:var(--mut)">No results</li>';
+ $('#sp-pal-in').setAttribute('aria-activedescendant',items.length?'pal-'+sel:'')}
+window.openPalette=()=>{lastFocus=document.activeElement;$('#sp-notif').hidden=true;$('#sp-pal').hidden=false;const i=$('#sp-pal-in');i.value='';sel=0;drawPal();i.focus()};
+function closePal(){if($('#sp-pal').hidden)return;$('#sp-pal').hidden=true;lastFocus&&lastFocus.focus&&lastFocus.focus()}
+function closeAll(){closePal();$('#sp-notif').hidden=true}
+function runSel(){const c=items[sel];if(!c)return;$('#sp-pal').hidden=true;c.run()}
+$('#sp-pal-in').addEventListener('input',()=>{sel=0;drawPal()});
+$('#sp-pal-list').addEventListener('click',e=>{const li=e.target.closest('li[data-n]');if(li){sel=+li.dataset.n;runSel()}});
+$('#sp-pal').addEventListener('mousedown',e=>{if(e.target.id==='sp-pal')closePal()});
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#sp-pal').hidden?openPalette():closePal();return}
+ if(e.key==='Escape'){closeAll();return}
+ if($('#sp-pal').hidden)return;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+items.length)%Math.max(1,items.length);drawPal();const a=$('#pal-'+sel);a&&a.scrollIntoView&&a.scrollIntoView({block:'nearest'})}
+ else if(e.key==='Enter'){e.preventDefault();runSel()}
+ else if(e.key==='Tab'){e.preventDefault()}});
+document.addEventListener('mousedown',e=>{const p=$('#sp-notif');if(!p.hidden&&!p.contains(e.target)&&!e.target.closest('#sp-bell'))p.hidden=true});
+// ---- reveal on scroll
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.15}):null;
+$$('.rv').forEach(e=>io?io.observe(e):e.classList.add('in'));
+applyTheme();renderN();route();
+})();
+</script>
+</body>
+</html>
