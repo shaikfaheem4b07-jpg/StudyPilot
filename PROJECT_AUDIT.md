@@ -1,0 +1,109 @@
+# PROJECT_AUDIT.md: StudyPilot AI
+
+Audit date: 5 December 2026
+Baseline audited: `index.html` (v1.1, 92 KB), which is the original upload plus the fixes applied earlier in this conversation.
+
+## 0. Scope and limits of this audit
+
+**What exists:** one HTML file (HTML + inline CSS + one inline `<script>` block) and a live deployment at `https://studyaipilot.netlify.app`.
+
+**What I was not given, so it is not audited:**
+- A Git repository, folder structure, `package.json`, backend code, database, or migrations
+- Netlify settings (`netlify.toml`, build command, environment variables, Git linkage)
+- Browser-level runtime testing. The sandbox has no browser and blocks the CDNs, so findings come from code reading and a JavaScript syntax check (passes), not from clicking through the app.
+
+If a larger repository exists, send it and Sections 2-4 and 7 should be re-run. Everything below is true of the single file.
+
+## 1. Inventory
+
+| Area | What it contains |
+|---|---|
+| Header | Brand, API status pill, "Connect Gemini API Key" button |
+| Tab 1: AI Study Chat | Mode cards (Socratic / Exam Cram / Code & Trace / RAG), notes box, prompt chips, chat, Copy / Speak / Export |
+| Tab 2: Quiz Generator | Topic + difficulty, 3-question MCQ drill, scoring, confetti |
+| Tab 3: Academic Defense | Static capstone report sections, architecture SVG, results table, team matrix |
+| Tab 4: A5 Poster | Static printable poster (`@media print`) |
+| Data | `SYLLABUS_FALLBACK_DB` (3 topics) and `getFallbackQuiz()` for offline demo |
+
+## 2. Frontend and backend technologies
+
+| Layer | Technology | Notes |
+|---|---|---|
+| Frontend | Vanilla JS, HTML, Tailwind **Play CDN** | No framework, no build step, no TypeScript |
+| Libraries (CDN) | marked 12.0.2, DOMPurify 3.1.6, KaTeX 0.16.11, Phosphor icons 2.1.1, canvas-confetti 1.6.0, Google Fonts (Inter, JetBrains Mono) | Pinned in v1.1 |
+| Backend | **None** | The browser calls Google directly |
+| Hosting | Netlify static hosting (inferred from the URL) | Settings not visible |
+
+## 3. Database and authentication
+
+- **Database:** none. 
+- **Authentication:** none. There are no users, sessions, or roles.
+- **Persisted data:** only two `localStorage` keys: `studypilot_gemini_key` and `studypilot_gemini_model`.
+- **Existing user data to preserve:** effectively nothing server-side. Any new version should keep reading those two keys so current users aren't forced to re-enter them.
+
+## 4. AI integrations
+
+| Item | Current behaviour |
+|---|---|
+| Provider | Google Gemini via `generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` |
+| Key handling | User pastes their own key; stored in `localStorage`; sent as a URL query parameter |
+| Models offered | `gemini-2.5-flash` (default), `gemini-2.5-pro`, `gemini-2.5-flash-lite` (replaced retired 1.5 entries in v1.1; verify names against Google's current list) |
+| System prompt | One `SYSTEM_INSTRUCTION` used for every mode |
+| Modes | Cram and Code append a one-line suffix; Socratic and RAG add nothing distinct |
+| "RAG" | Pasted notes are prepended to the prompt. There is no PDF upload, chunking, embedding, retrieval, or citation |
+| Conversation memory | **None.** `AppState.chatHistory` is declared but never used; every request sends a single user message |
+| Streaming | None |
+| Offline fallback | Keyword match to 3 canned answers and canned quizzes |
+
+## 5. Findings: broken features, errors, and risks
+
+Severity: **H** = affects correctness or credibility, **M** = likely to cause visible failures, **L** = polish.
+
+| # | Sev | Finding | Where | Recommended fix |
+|---|---|---|---|---|
+| 1 | H | **No conversation memory.** Follow-ups like "explain step 2" lose context. | `callGeminiAPI`, `AppState.chatHistory` | Send prior turns in `contents` with a token cap |
+| 2 | H | **Report/poster claims exceed the code.** The deck describes an embedding/retrieval RAG pipeline and measured metrics (96.8% accuracy, 3.2% hallucination, 0.94 s, 50-question evaluation). The code does prompt-stuffing and measures nothing. | Defense tab, poster | Either run a real evaluation and record it, or reword as targets/expected results. Be ready to explain this in the viva |
+| 3 | H | **API key lives in the browser** and travels in the URL query string. Any XSS or shared device exposes it, and it blocks multi-user features. | `callGeminiAPI`, `saveApiKey` | Short term: use the `x-goog-api-key` header. Long term: backend proxy with server-side key |
+| 4 | M | Unescaped values in `innerHTML` (`topic`, `err.message`) in the quiz generator. | `generateLiveQuiz` | Escape with the existing `escapeHtml` |
+| 5 | M | **Gemini 2.5 "thinking" tokens can consume the 2048 output limit**, causing truncated or empty replies and quiz-JSON parse failures. | `generationConfig.maxOutputTokens` | Raise the limit and/or set a thinking budget; use `responseMimeType: "application/json"` with a schema for quizzes |
+| 6 | M | Quiz JSON parsing is brittle (strips fences, `JSON.parse`, no validation or retry). | `generateLiveQuiz` | Schema-constrained output + validation + one retry |
+| 7 | M | Only the first response part is read. | `callGeminiAPI` | Join all text parts |
+| 8 | M | Inline `onclick` handlers with interpolated text (`escapeJsString`) are fragile. | `renderBotMessage` | Event delegation with `data-` attributes |
+| 9 | M | Nothing persists: chats, quiz results, and scores vanish on refresh. | App-wide | Local persistence first (IndexedDB), then server DB |
+| 10 | M | Tailwind Play CDN compiles CSS in the browser; it is intended for prototyping. | `<head>` | Build static CSS (Vite/Tailwind CLI) |
+| 11 | L | Socratic mode has no Socratic prompt of its own. | `setMode`, `SYSTEM_INSTRUCTION` | Per-mode system instructions |
+| 12 | L | Read-aloud truncates at 400 characters; transcript export uses `innerText` and loses Markdown. | `speakText`, `exportChatMarkdown` | Chunked speech; export stored Markdown |
+| 13 | L | No ARIA labels on icon-only buttons; focus handling in modal untested. | HTML | Accessibility pass |
+| 14 | L | No tests, linting, CI, or error reporting. | n/a | Add with the build tooling |
+| 15 | L | One 92 KB file mixes markup, styles, data, and logic. | n/a | Split into modules when a build step is added |
+
+**Already fixed in v1.1:** KaTeX math rendering (including doubled-backslash demo formulas), DOMPurify on chat output, escaping of quiz question/explanation text, real QR code, SEO/OG/favicon tags, font loading, pinned and deferred scripts, single `<h1>`, retired model names, temperatures aligned with the report (0.3 / 0.7).
+
+## 6. Reusable assets
+
+| Asset | Reuse value |
+|---|---|
+| `callGeminiAPI` wrapper | Becomes the first provider adapter in the AI orchestration layer |
+| `renderMd` (math-safe, sanitized Markdown) | Reuse as-is in a React component |
+| `SYLLABUS_FALLBACK_DB`, `getFallbackQuiz` | Seed content, offline demo mode, and test fixtures |
+| Quiz state engine (`selectQuizOption`, `evaluateTotalScore`) | Port to the assessment module; add persistence |
+| `showToast` | Pattern for the toast system |
+| Mode/system-prompt concept | Basis for per-mode prompt templates |
+| Print stylesheet and A5 poster markup | Keep for the capstone deliverable |
+| Visual language (dark slate + indigo, rounded cards) | Starting point for the design system |
+
+## 7. Deployment configuration
+
+- Netlify static site; no `netlify.toml`, build step, redirects, or security headers visible to me.
+- **To verify in the Netlify dashboard:** Is the site connected to a Git repo? Are deploy previews on? Are there environment variables or functions?
+- **Recommended:** connect to Git, add security headers (CSP, `X-Content-Type-Options`, `Referrer-Policy`), and protect the production branch.
+
+## 8. Missing functionality (against the AI University vision)
+
+Not present at all: accounts, database, backend API, PDF upload/processing, vector retrieval with citations, adaptive learner profile, exam predictor, voice input (speech-to-text), flashcards and spaced repetition, mind maps, coding lab, presentation maker, career advisor, formula solver, gamification, study rooms, dashboard with real analytics, automated tests, notifications.
+
+Present in basic form: chat tutoring, notes grounding (paste only), quizzes (no persistence), text-to-speech.
+
+## 9. Summary
+
+StudyPilot today is a polished single-page **prototype**: a good front end over one API call. That is a solid base for a capstone, but it is not yet a platform. The largest gaps are persistence, a server, and the honesty of what the report claims versus what the code does. See `IMPLEMENTATION_ROADMAP.md` for the safest order of work.
