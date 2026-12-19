@@ -5,8 +5,7 @@
 /* Design tokens from the brief. The dark theme is the default; light values
    keep the same components readable. Each token holds "R G B" channels so
    Tailwind can apply opacity modifiers. */
-:root,
-html[data-theme='dark'] {
+:root {
   color-scheme: dark;
   --bg: 8 11 20;
   --surface: 16 21 37;

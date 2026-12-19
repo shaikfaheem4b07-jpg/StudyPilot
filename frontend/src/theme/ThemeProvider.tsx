@@ -1,15 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 export type ThemeChoice = 'dark' | 'light' | 'system'
-export type ResolvedTheme = 'dark' | 'light'
+type ResolvedTheme = 'dark' | 'light'
 
 /** Same key the old prototype used, so an existing choice carries over. */
 export const THEME_KEY = 'studypilot_theme'
 
-export function readThemeChoice(storage?: Storage | null): ThemeChoice {
-  const store = storage === undefined ? (typeof window === 'undefined' ? null : window.localStorage) : storage
+function readChoice(): ThemeChoice {
   try {
-    const raw = store?.getItem(THEME_KEY)
+    const raw = window.localStorage.getItem(THEME_KEY)
     if (raw === 'light' || raw === 'dark' || raw === 'system') {
       return raw
     }
@@ -19,11 +18,12 @@ export function readThemeChoice(storage?: Storage | null): ThemeChoice {
   return 'system'
 }
 
-export function resolveTheme(choice: ThemeChoice, prefersLight: boolean): ResolvedTheme {
-  if (choice === 'system') {
-    return prefersLight ? 'light' : 'dark'
-  }
-  return choice
+function resolveTheme(choice: ThemeChoice, prefersLight: boolean): ResolvedTheme {
+  return choice === 'system' ? (prefersLight ? 'light' : 'dark') : choice
+}
+
+function prefersLightNow(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: light)').matches
 }
 
 interface ThemeState {
@@ -35,26 +35,18 @@ interface ThemeState {
 
 const ThemeContext = createContext<ThemeState | null>(null)
 
-function systemPrefersLight(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false
-  }
-  return window.matchMedia('(prefers-color-scheme: light)').matches
-}
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [choice, setChoiceState] = useState<ThemeChoice>(() => readThemeChoice())
-  const [prefersLight, setPrefersLight] = useState<boolean>(() => systemPrefersLight())
+  const [choice, setChoiceState] = useState<ThemeChoice>(readChoice)
+  const [prefersLight, setPrefersLight] = useState<boolean>(prefersLightNow)
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    if (typeof window.matchMedia !== 'function') {
       return
     }
     const query = window.matchMedia('(prefers-color-scheme: light)')
     const update = () => setPrefersLight(query.matches)
-    update()
-    query.addEventListener?.('change', update)
-    return () => query.removeEventListener?.('change', update)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
   }, [])
 
   const theme = resolveTheme(choice, prefersLight)
@@ -73,16 +65,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const toggle = useCallback(() => {
-    setChoiceState((current) => {
-      const next: ThemeChoice = resolveTheme(current, systemPrefersLight()) === 'dark' ? 'light' : 'dark'
-      try {
-        window.localStorage.setItem(THEME_KEY, next)
-      } catch {
-        // Ignore blocked storage.
-      }
-      return next
-    })
-  }, [])
+    setChoice(theme === 'dark' ? 'light' : 'dark')
+  }, [setChoice, theme])
 
   const value = useMemo(() => ({ choice, theme, setChoice, toggle }), [choice, theme, setChoice, toggle])
 

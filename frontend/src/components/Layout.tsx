@@ -14,7 +14,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const { user, logout } = useAuth()
-  const { theme, toggle, choice } = useTheme()
+  const { theme, toggle } = useTheme()
   const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -88,19 +88,14 @@ export function Layout() {
               </p>
             )}
             {user && <p className="truncate text-xs text-muted">{user.email}</p>}
-            <div className="mt-3 flex gap-2">
-              <button
-                type="button"
-                className="btn-secondary btn-small flex-1"
-                onClick={handleSignOut}
-                disabled={signingOut}
-              >
-                {signingOut ? 'Signing out...' : 'Sign out'}
-              </button>
-            </div>
-            <p className="mt-3 text-[11px] text-muted">
-              Theme: {choice === 'system' ? 'system' : choice}
-            </p>
+            <button
+              type="button"
+              className="btn-secondary btn-small mt-3 w-full"
+              onClick={handleSignOut}
+              disabled={signingOut}
+            >
+              {signingOut ? 'Signing out...' : 'Sign out'}
+            </button>
           </div>
         </aside>
 
@@ -112,7 +107,6 @@ export function Layout() {
                 className="btn-secondary flex-1 justify-start text-muted sm:max-w-xs"
                 onClick={() => setPaletteOpen(true)}
                 aria-label="Open command palette"
-                aria-keyshortcuts="Control+K Meta+K"
               >
                 <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                   <circle cx="11" cy="11" r="7" />

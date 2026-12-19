@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { api, ApiError, fetchReady } from '../lib/api'
-import { LoadingRegion, SkeletonCards, SkeletonText } from '../components/Skeleton'
+import { SkeletonCards, SkeletonText } from '../components/Skeleton'
 import type { AiProfile, Mastery, Quiz, ReadyStatus, User } from '../lib/types'
 
 export function DashboardPage() {
@@ -95,9 +95,10 @@ export function DashboardPage() {
       )}
 
       {loading ? (
-        <LoadingRegion label="Loading dashboard">
+        <div role="status" aria-live="polite" aria-label="Loading dashboard">
+          <span className="sr-only">Loading...</span>
           <SkeletonCards count={5} />
-        </LoadingRegion>
+        </div>
       ) : (
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Account summary">
         <div className="card">

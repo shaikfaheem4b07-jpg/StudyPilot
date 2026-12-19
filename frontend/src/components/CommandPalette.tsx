@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTheme, type ThemeChoice } from '../theme/ThemeProvider'
 
@@ -10,6 +10,22 @@ interface Command {
   run: () => void
 }
 
+const PAGES: Array<[path: string, name: string, hint: string, keywords: string]> = [
+  ['/', 'Dashboard', 'Overview', 'home summary mastery'],
+  ['/chat', 'Chat', 'Ask your documents', 'ask assistant citations'],
+  ['/documents', 'Documents', 'Upload and manage PDFs', 'upload pdf files'],
+  ['/subjects', 'Subjects', 'Group your material', 'topics folders'],
+  ['/quizzes', 'Quizzes', 'Practice and scores', 'test practice attempt'],
+  ['/flashcards', 'Flashcards', 'Reviews and decks', 'sm2 cards review due'],
+  ['/ai-providers', 'AI providers', 'Keys and models', 'api key gemini settings'],
+]
+
+const THEMES: Array<[choice: ThemeChoice, label: string, keywords: string]> = [
+  ['light', 'Use light theme', 'light day'],
+  ['dark', 'Use dark theme', 'dark night'],
+  ['system', 'Follow the system theme', 'system auto'],
+]
+
 interface CommandPaletteProps {
   open: boolean
   onClose: () => void
@@ -17,45 +33,41 @@ interface CommandPaletteProps {
 
 export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const navigate = useNavigate()
-  const { setChoice, toggle } = useTheme()
+  const { setChoice } = useTheme()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listId = useId()
 
-  const commands = useMemo<Command[]>(() => {
-    const go = (path: string) => () => {
-      navigate(path)
-      onClose()
-    }
-    const theme = (choice: ThemeChoice) => () => {
-      setChoice(choice)
-      onClose()
-    }
-    return [
-      { id: 'dashboard', label: 'Go to Dashboard', hint: 'Overview', keywords: 'home summary mastery', run: go('/') },
-      { id: 'chat', label: 'Go to Chat', hint: 'Ask your documents', keywords: 'ask assistant citations', run: go('/chat') },
-      { id: 'documents', label: 'Go to Documents', hint: 'Upload and manage PDFs', keywords: 'upload pdf files', run: go('/documents') },
-      { id: 'subjects', label: 'Go to Subjects', hint: 'Group your material', keywords: 'topics folders', run: go('/subjects') },
-      { id: 'quizzes', label: 'Go to Quizzes', hint: 'Practice and scores', keywords: 'test practice attempt', run: go('/quizzes') },
-      { id: 'flashcards', label: 'Go to Flashcards', hint: 'Reviews and decks', keywords: 'sm2 cards review due', run: go('/flashcards') },
-      { id: 'providers', label: 'Go to AI providers', hint: 'Keys and models', keywords: 'api key gemini settings', run: go('/ai-providers') },
-      { id: 'theme-toggle', label: 'Toggle light or dark theme', hint: 'Appearance', keywords: 'dark light mode appearance', run: () => { toggle(); onClose() } },
-      { id: 'theme-light', label: 'Use light theme', hint: 'Appearance', keywords: 'light day appearance', run: theme('light') },
-      { id: 'theme-dark', label: 'Use dark theme', hint: 'Appearance', keywords: 'dark night appearance', run: theme('dark') },
-      { id: 'theme-system', label: 'Follow the system theme', hint: 'Appearance', keywords: 'system auto appearance', run: theme('system') },
-    ]
-  }, [navigate, onClose, setChoice, toggle])
+  const commands: Command[] = [
+    ...PAGES.map(([path, name, hint, keywords]) => ({
+      id: path,
+      label: `Go to ${name}`,
+      hint,
+      keywords,
+      run: () => {
+        navigate(path)
+        onClose()
+      },
+    })),
+    ...THEMES.map(([choice, label, keywords]) => ({
+      id: `theme-${choice}`,
+      label,
+      hint: 'Appearance',
+      keywords: `appearance ${keywords}`,
+      run: () => {
+        setChoice(choice)
+        onClose()
+      },
+    })),
+  ]
 
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    if (!needle) {
-      return commands
-    }
-    return commands.filter((command) =>
-      `${command.label} ${command.hint} ${command.keywords}`.toLowerCase().includes(needle),
-    )
-  }, [commands, query])
+  const needle = query.trim().toLowerCase()
+  const filtered = needle
+    ? commands.filter((command) =>
+        `${command.label} ${command.hint} ${command.keywords}`.toLowerCase().includes(needle),
+      )
+    : commands
 
   useEffect(() => {
     if (!open) {
@@ -63,44 +75,29 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     }
     setQuery('')
     setActive(0)
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 0)
-    return () => window.clearTimeout(timer)
+    inputRef.current?.focus()
   }, [open])
-
-  useEffect(() => {
-    setActive(0)
-  }, [query])
 
   if (!open) {
     return null
   }
 
-  function runCommand(command: Command | undefined) {
-    if (!command) {
-      return
-    }
-    command.run()
+  function move(step: number) {
+    setActive((index) => (filtered.length === 0 ? 0 : (index + step + filtered.length) % filtered.length))
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
-      event.preventDefault()
       onClose()
-      return
-    }
-    if (event.key === 'ArrowDown') {
+    } else if (event.key === 'ArrowDown') {
       event.preventDefault()
-      setActive((index) => (filtered.length === 0 ? 0 : (index + 1) % filtered.length))
-      return
-    }
-    if (event.key === 'ArrowUp') {
+      move(1)
+    } else if (event.key === 'ArrowUp') {
       event.preventDefault()
-      setActive((index) => (filtered.length === 0 ? 0 : (index - 1 + filtered.length) % filtered.length))
-      return
-    }
-    if (event.key === 'Enter') {
+      move(-1)
+    } else if (event.key === 'Enter') {
       event.preventDefault()
-      runCommand(filtered[active])
+      filtered[active]?.run()
     }
   }
 
@@ -130,7 +127,10 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             className="w-full bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
             placeholder="Search pages, settings and themes..."
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setActive(0)
+            }}
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
@@ -151,7 +151,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                   index === active ? 'bg-primary/15 text-ink' : 'text-muted hover:bg-hover'
                 }`}
                 onMouseEnter={() => setActive(index)}
-                onClick={() => runCommand(command)}
+                onClick={() => command.run()}
               >
                 <span className="font-medium">{command.label}</span>
                 <span className="text-xs text-muted">{command.hint}</span>

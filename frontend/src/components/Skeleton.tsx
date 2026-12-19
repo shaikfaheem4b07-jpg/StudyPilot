@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-
 export function Skeleton({ className = '' }: { className?: string }) {
   return <span aria-hidden="true" className={`skeleton block ${className}`} />
 }
@@ -29,16 +27,6 @@ export function SkeletonCards({ count = 3 }: { count?: number }) {
           <SkeletonText lines={2} />
         </div>
       ))}
-    </div>
-  )
-}
-
-/** Wraps a skeleton block with a polite status message for screen readers. */
-export function LoadingRegion({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div role="status" aria-live="polite" aria-label={label}>
-      <span className="sr-only">Loading...</span>
-      {children}
     </div>
   )
 }

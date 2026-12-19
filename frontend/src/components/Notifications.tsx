@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../lib/api'
 import { Skeleton } from './Skeleton'
@@ -22,42 +22,50 @@ export function Notifications() {
   const [notices, setNotices] = useState<Notice[]>([])
   const wrapperRef = useRef<HTMLDivElement>(null)
 
-  const load = useCallback(async () => {
-    setError(null)
-    try {
-      const [decks, mastery] = await Promise.all([api.listDecks(), api.mastery()])
-      const due = decks.items.reduce((total, deck) => total + deck.due_count, 0)
-      const weak = mastery.items.filter(
-        (item) => item.mastery_percent !== null && item.mastery_percent < mastery.threshold,
-      )
-      const next: Notice[] = []
-      if (due > 0) {
-        next.push({
-          id: 'due',
-          title: `${due} flashcard${due === 1 ? '' : 's'} due for review`,
-          detail: 'The review queue is ready.',
-          href: '/flashcards',
-        })
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        const [decks, mastery] = await Promise.all([api.listDecks(), api.mastery()])
+        const due = decks.items.reduce((total, deck) => total + deck.due_count, 0)
+        const weak = mastery.items.filter(
+          (item) => item.mastery_percent !== null && item.mastery_percent < mastery.threshold,
+        )
+        const next: Notice[] = []
+        if (due > 0) {
+          next.push({
+            id: 'due',
+            title: `${due} flashcard${due === 1 ? '' : 's'} due for review`,
+            detail: 'The review queue is ready.',
+            href: '/flashcards',
+          })
+        }
+        for (const item of weak) {
+          next.push({
+            id: `weak-${item.subject_id ?? 'none'}`,
+            title: `${item.subject_name} mastery is ${item.mastery_percent}%`,
+            detail: `Below ${mastery.threshold}%. Take a quiz or review cards.`,
+            href: '/',
+          })
+        }
+        if (!cancelled) {
+          setNotices(next)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof ApiError ? err.message : 'Could not load notifications.')
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
       }
-      for (const item of weak) {
-        next.push({
-          id: `weak-${item.subject_id ?? 'none'}`,
-          title: `${item.subject_name} mastery is ${item.mastery_percent}%`,
-          detail: `Below ${mastery.threshold}%. Take a quiz or review cards.`,
-          href: '/',
-        })
-      }
-      setNotices(next)
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not load notifications.')
-    } finally {
-      setLoading(false)
+    }
+    void load()
+    return () => {
+      cancelled = true
     }
   }, [])
-
-  useEffect(() => {
-    void load()
-  }, [load])
 
   useEffect(() => {
     if (!open) {
@@ -91,18 +99,12 @@ export function Notifications() {
         aria-label={count > 0 ? `Notifications (${count})` : 'Notifications'}
         aria-expanded={open}
         aria-haspopup="dialog"
-        onClick={() => {
-          setOpen((value) => !value)
-          if (!open) {
-            void load()
-          }
-        }}
+        onClick={() => setOpen((value) => !value)}
       >
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" strokeLinecap="round" strokeLinejoin="round" />
           <path d="M10 21a2 2 0 0 0 4 0" strokeLinecap="round" />
         </svg>
-        <span className="sr-only">Notifications</span>
         {count > 0 && (
           <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
             {count}
@@ -148,9 +150,6 @@ export function Notifications() {
               ))}
             </ul>
           )}
-          <p className="mt-2 border-t border-line px-1 pt-2 text-[11px] text-muted">
-            Built from your cards and mastery data.
-          </p>
         </div>
       )}
     </div>
