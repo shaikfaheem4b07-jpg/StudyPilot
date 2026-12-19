@@ -23,13 +23,21 @@ PROVIDER = "local_extractive"
 MODEL = "local-extractive-v1"
 MODE = "extractive"
 
-REFUSAL_NO_DOCUMENTS = "No documents are selected for this conversation. Add a document and ask again."
+REFUSAL_NO_DOCUMENTS = (
+    "I cannot answer yet because no documents are selected for this conversation. "
+    "Add a document and ask me again."
+)
 REFUSAL_NO_EVIDENCE = (
-    "I could not find enough evidence in the selected documents to answer that question."
+    "I looked through your selected documents, but I could not find enough evidence to answer "
+    "that question. Try other words, or check that the right documents are selected."
 )
 EXTRACTIVE_NOTE = (
-    "Extractive mode: no AI provider is configured, so this answer quotes sentences from "
-    "your documents without rewriting them."
+    "Extractive mode: no AI provider is set up yet, so this answer uses exact sentences from "
+    "your documents. I have not rewritten them."
+)
+EXTRACTIVE_INTRO = "Here is what your documents say about that:"
+EXTRACTIVE_FOLLOW_UP = (
+    "If you would like a natural answer in my own words, add an AI provider under AI providers."
 )
 SEARCH_NOTE = (
     "Lexical search (Phase 1): hashed word embeddings plus keyword matching. No AI provider is used."
@@ -138,7 +146,7 @@ def generate_extractive_answer(
             f'- "{snippet}" {marker} (source: {item.filename}, page {item.chunk.page_number})'
         )
 
-    content = EXTRACTIVE_NOTE + "\n\n" + "\n".join(lines)
+    content = f"{EXTRACTIVE_INTRO}\n\n{chr(10).join(lines)}\n\n{EXTRACTIVE_FOLLOW_UP}"
     clean, used, flags = validate_and_strip_citations(content, allowed, page_texts)
     return AnswerResult(content=clean, citations=used, flags=flags)
 

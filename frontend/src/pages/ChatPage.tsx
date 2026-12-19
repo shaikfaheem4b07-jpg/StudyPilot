@@ -54,7 +54,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
       </p>
       {isExtractive && (
         <p className="mt-2 text-xs text-warn">
-          Extractive mode: no AI provider is configured, so this answer quotes sentences from your documents.
+          Extractive mode: this answer quotes your documents word for word.
         </p>
       )}
       {message.flags.length > 0 && (
@@ -485,7 +485,9 @@ export function ChatPage() {
               <div className="space-y-3" aria-live="polite">
                 {current.messages.length === 0 ? (
                   <div className="card">
-                    <p className="text-sm text-muted">Ask the first question about your documents.</p>
+                    <p className="text-sm text-muted">
+                      Ask me anything about your documents. I will answer from your sources and show you the pages.
+                    </p>
                   </div>
                 ) : (
                   current.messages.map((message) => <MessageBubble key={message.id} message={message} />)
@@ -508,7 +510,7 @@ export function ChatPage() {
                   className="input min-h-[5rem] resize-y"
                   value={question}
                   maxLength={4000}
-                  placeholder="What does page 3 say about the water cycle?"
+                  placeholder="For example: What does page 3 say about the water cycle?"
                   onChange={(e) => setQuestion(e.target.value)}
                   disabled={streaming}
                 />

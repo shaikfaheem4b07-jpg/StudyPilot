@@ -29,6 +29,7 @@ Status as of 19 December 2026, after the master brief's Phase 7. The new React f
 | Skeletons | Verified | Shimmer placeholders on the dashboard with a polite loading status |
 | Sidebar shell | Verified | Sticky sidebar with active route marker, top bar, user block and sign out |
 | Notification history and read state | Missing | The panel has no stored events, so it shows the current state only |
+| A human tone in chat | Verified for extractive mode | The answer opens with a plain intro, quotes the evidence, and ends with one next step. Provider answers use a tutor-style system prompt with a direct opening, short paragraphs and an optional check question; the prompt is not checked against a live model |
 | Empty/error states everywhere | Partial | Existing page-level errors stay; no shared empty-state component |
 
 ## Phase 6 test evidence (ran 19 December 2026)

@@ -17,3 +17,4 @@ backend/data/
 *.db
 *.sqlite3
 backend/tests/_tmp/
+/freebuff-sites-build/

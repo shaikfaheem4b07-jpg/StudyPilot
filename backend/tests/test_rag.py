@@ -208,7 +208,7 @@ def test_chat_streams_citations_and_persists_messages(client, db_session):
 
     page_text = client.get(f"/api/v1/documents/{doc['id']}/pages/2").json()["text"]
     assert normalize_ws(first["snippet"]) in normalize_ws(page_text)
-    assert "Extractive mode" in content
+    assert content.startswith("Here is what your documents say about that:")
     assert "least recently used" in content.lower()
     assert "(source: os-notes.pdf, page 2)" in content
 
