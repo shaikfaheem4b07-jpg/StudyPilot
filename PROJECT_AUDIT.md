@@ -46,6 +46,35 @@ Reliability note: the test PostgreSQL cluster comes from the `pgserver` dev depe
 - The frontend is still `index.html` only: not connected to the backend, no login UI, Gemini key still in `localStorage` and URL query, report/poster numbers still unmeasured.
 - The master brief's Phase 1 was "finish and verify the document/RAG backend tests". The "existing" backend could not be finished because it did not exist; it was rebuilt from scratch instead, with the user's approval.
 
+## Phase 2 AI layer, 19 December 2026
+
+Phase 2 adds a provider-agnostic AI layer to `backend/` and replaces the extractive-only chat path behind the same conversations API (extractive mode remains the default when no provider is configured):
+
+- Adapters: `openai_compatible` (OpenAI, OpenRouter, Groq, Ollama, ...), `anthropic`, `gemini`, `azure_openai`, `local_embeddings` (optional `sentence-transformers`), plus built-in `local_extractive`. No provider code outside `app/ai/adapters/*`.
+- Encrypted profile keys: AES-256-GCM with `APP_ENCRYPTION_KEY`, key id rotation via `APP_ENCRYPTION_PREVIOUS_KEYS` and `python -m app.ai.rotate_keys`; keys are write-only and only `key_last4` is returned.
+- Profile API (`/api/v1/ai/*`): CRUD, test, model list, adapter catalog; owner-scoped; deployment-wide profiles read-only for users; SSRF validation of base URLs on save and on every call; redirects not followed.
+- Chat: provider streaming (SSE), untrusted document chunks in a delimited data block, server-assigned citation markers validated after streaming, retry once on `ContextTooLong` with trimmed prompt, retryable-error retry with backoff before any token, safe `error` event and stored `provider_error` message.
+- Embeddings: per-dimension vector tables 384/768/1024/1536/3072 (JSON fallback, pgvector `vector(dim)` + HNSW for <=1536 because pgvector 0.6.2 lacks `halfvec`); `POST /api/v1/documents/{id}/reembed` with atomic vector replacement; multi-space retrieval.
+- Limits and logs: per-user rate limit, concurrency guard, per-provider circuit breaker (all in memory per API process), monthly token/spend caps, `ai_runs` cost log with `cost_known=false` when the model has no price entry.
+
+### Phase 2 test results (ran 19 December 2026)
+
+| Configuration | Result |
+|---|---|
+| SQLite | 213 passed |
+| PostgreSQL 16.2, JSON vector fallback (`PGVECTOR_ENABLED=false`) | 213 passed |
+| PostgreSQL 16.2 + pgvector 0.6.2, `vector(dim)` + HNSW (`PGVECTOR_ENABLED=true`) | 213 passed |
+
+All provider tests used `httpx.MockTransport`; no live vendor API was called. Migration `0003` copies existing 384-dim rows into `chunk_vectors_384` and drops `chunk_vectors`; downgrade recreates the 384-only table (vectors in other dimensions are lost on downgrade).
+
+### Still not done after Phase 2
+
+- Frontend (`index.html`) is unchanged: not connected to the backend, Gemini key still in `localStorage` and URL query, report/poster numbers still unmeasured. Removing the browser key and adding provider settings UI is Phase 3 work.
+- Adapters are verified against mock transports only, not live vendor APIs.
+- Rate limits, concurrency guard and circuit breaker are per API process; move them to a shared store before running several API workers.
+- Summaries remain extractive even when a provider is configured.
+- The local embedder is lexical, not semantic; no OCR; login throttling in memory per process; upload storage on local disk only.
+
 ---
 
 ## Original audit (5 December 2026)

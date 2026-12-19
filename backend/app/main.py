@@ -12,10 +12,11 @@ from sqlalchemy.orm import Session, sessionmaker
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.ai.service import make_runtime
 from app.config import Settings
 from app.db import make_engine
 from app.errors import AppError, error_body
-from app.routers import auth, conversations, documents, health, profile, search, subjects
+from app.routers import ai, auth, conversations, documents, health, profile, search, subjects
 from app.security import (
     SAFE_METHODS,
     LoginThrottle,
@@ -86,7 +87,7 @@ class SecurityMiddleware:
         await self.app(scope, receive, send_wrapper)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, ai_transport=None) -> FastAPI:
     settings = settings or Settings()
     logging.basicConfig(
         level=getattr(logging, settings.log_level.upper(), logging.INFO),
@@ -119,6 +120,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.login_throttle = LoginThrottle(
         settings.login_max_failures, settings.login_failure_window_seconds
     )
+    app.state.ai_runtime = make_runtime(settings, ai_transport)
 
     app.add_middleware(SecurityMiddleware, settings=settings)
 
@@ -168,6 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     api_router = APIRouter(prefix="/api/v1")
+    api_router.include_router(ai.router)
     api_router.include_router(auth.router)
     api_router.include_router(profile.router)
     api_router.include_router(subjects.router)

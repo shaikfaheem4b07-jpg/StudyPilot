@@ -1,20 +1,22 @@
 """Conversations and streaming chat over selected documents."""
 from __future__ import annotations
 
-import json
-import re
 import uuid
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy import delete, func, or_, select
 
+from app.ai.chat_service import plan_chat_answer, sse_event, stream_provider_answer, token_pieces
+from app.ai.errors import ProviderError
+from app.ai.service import resolve_chat, to_app_error
+from app.ai.types import ChatMessage
 from app.audit import record_audit
 from app.db import utcnow
 from app.deps import CurrentAuth, DbSession, get_owned_or_404
 from app.errors import AppError
 from app.models import Conversation, ConversationDocument, Document, Message
-from app.rag.answering import AnswerResult, generate_extractive_answer
+from app.rag.answering import AnswerResult
 from app.schemas import (
     CitationOut,
     ConversationCreateRequest,
@@ -27,6 +29,8 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
+
+STREAM_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 
 def _document_ids(db, conversation_id: uuid.UUID) -> list[uuid.UUID]:
@@ -68,6 +72,31 @@ def _message_out(message: Message) -> MessageOut:
         citations=[CitationOut(**c) for c in (message.citations or [])],
         flags=list(message.flags or []),
         created_at=message.created_at,
+    )
+
+
+def _complete_events(answer: AnswerResult, message_id: uuid.UUID):
+    yield sse_event(
+        "meta",
+        {
+            "mode": answer.mode,
+            "provider": answer.provider,
+            "model": answer.model,
+            "flags": answer.flags,
+            "citations": answer.citations,
+        },
+    )
+    for piece in token_pieces(answer.content):
+        yield sse_event("token", {"text": piece})
+    yield sse_event(
+        "done",
+        {
+            "message_id": str(message_id),
+            "citations": answer.citations,
+            "flags": answer.flags,
+            "provider": answer.provider,
+            "model": answer.model,
+        },
     )
 
 
@@ -186,78 +215,32 @@ def delete_conversation(conversation_id: uuid.UUID, auth: CurrentAuth, db: DbSes
     return None
 
 
-def _sse(event: str, data: dict) -> str:
-    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
-
-
-def _token_pieces(text: str, size: int = 48) -> list[str]:
-    pieces: list[str] = []
-    current = ""
-    for token in re.findall(r"\S+\s*", text):
-        if current and len(current) + len(token) > size:
-            pieces.append(current)
-            current = token
-        else:
-            current += token
-    if current:
-        pieces.append(current)
-    return pieces
-
-
-def _sse_events(answer: AnswerResult, message_id: uuid.UUID):
-    yield _sse(
-        "meta",
-        {
-            "mode": answer.mode,
-            "provider": answer.provider,
-            "model": answer.model,
-            "flags": answer.flags,
-            "citations": answer.citations,
-        },
-    )
-    for piece in _token_pieces(answer.content):
-        yield _sse("token", {"text": piece})
-    yield _sse(
-        "done",
-        {
-            "message_id": str(message_id),
-            "citations": answer.citations,
-            "flags": answer.flags,
-            "provider": answer.provider,
-            "model": answer.model,
-        },
-    )
-
-
 @router.post("/{conversation_id}/messages")
 def post_message(
     conversation_id: uuid.UUID,
     payload: MessageCreateRequest,
+    request: Request,
     auth: CurrentAuth,
     db: DbSession,
 ):
+    runtime = request.app.state.ai_runtime
+    settings = runtime.settings
     conversation = get_owned_or_404(db, Conversation, conversation_id, auth.user.id)
     document_ids = _document_ids(db, conversation.id)
-    previous = db.execute(
-        select(Message)
-        .where(Message.conversation_id == conversation.id, Message.role == "user")
-        .order_by(Message.ordinal.desc())
-        .limit(1)
-    ).scalar_one_or_none()
-    max_ordinal = db.execute(
-        select(func.max(Message.ordinal)).where(Message.conversation_id == conversation.id)
-    ).scalar()
-    next_ordinal = 0 if max_ordinal is None else max_ordinal + 1
-    now = utcnow()
 
-    answer = generate_extractive_answer(
-        db,
-        owner_id=auth.user.id,
-        document_ids=document_ids,
-        question=payload.content,
-        previous_question=previous.content if previous is not None else None,
+    existing = list(
+        db.execute(
+            select(Message).where(Message.conversation_id == conversation.id).order_by(Message.ordinal)
+        ).scalars()
     )
+    previous_user = next((m for m in reversed(existing) if m.role == "user"), None)
+    next_ordinal = (existing[-1].ordinal + 1) if existing else 0
+    history = [ChatMessage(role=m.role, content=m.content) for m in existing]
 
+    # Resolve the provider before saving anything: a bad profile id is an error.
+    resolution = resolve_chat(db, settings, auth.user.id, payload.ai_profile_id)
+
+    now = utcnow()
     user_message = Message(
         conversation_id=conversation.id,
         owner_id=auth.user.id,
@@ -265,24 +248,61 @@ def post_message(
         role="user",
         content=payload.content,
     )
-    assistant_message = Message(
-        conversation_id=conversation.id,
-        owner_id=auth.user.id,
-        ordinal=next_ordinal + 1,
-        role="assistant",
-        content=answer.content,
-        provider=answer.provider,
-        model=answer.model,
-        citations=answer.citations,
-        flags=answer.flags,
-    )
     db.add(user_message)
-    db.add(assistant_message)
     conversation.updated_at = now
     db.commit()
 
+    try:
+        plan = plan_chat_answer(
+            runtime,
+            db,
+            owner_id=auth.user.id,
+            resolution=resolution,
+            document_ids=document_ids,
+            question=payload.content,
+            previous_question=previous_user.content if previous_user is not None else None,
+            history=history,
+        )
+    except ProviderError as exc:
+        db.delete(user_message)
+        db.commit()
+        raise to_app_error(exc)
+    except AppError:
+        db.delete(user_message)
+        db.commit()
+        raise
+
+    if plan.mode == "complete":
+        answer = plan.answer
+        assert answer is not None
+        assistant_message = Message(
+            conversation_id=conversation.id,
+            owner_id=auth.user.id,
+            ordinal=next_ordinal + 1,
+            role="assistant",
+            content=answer.content,
+            provider=answer.provider,
+            model=answer.model,
+            citations=answer.citations,
+            flags=answer.flags,
+        )
+        db.add(assistant_message)
+        db.commit()
+        return StreamingResponse(
+            _complete_events(answer, assistant_message.id),
+            media_type="text/event-stream",
+            headers=STREAM_HEADERS,
+        )
+
+    assert plan.provider_plan is not None
     return StreamingResponse(
-        _sse_events(answer, assistant_message.id),
+        stream_provider_answer(
+            plan.provider_plan,
+            request.app.state.session_factory,
+            conversation_id=conversation.id,
+            owner_id=auth.user.id,
+            assistant_ordinal=next_ordinal + 1,
+        ),
         media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        headers=STREAM_HEADERS,
     )

@@ -1,4 +1,4 @@
-"""Migrations must run up and down, and the vector column must match PGVECTOR_ENABLED."""
+"""Migrations must run up and down, and vector columns must match PGVECTOR_ENABLED."""
 from __future__ import annotations
 
 import os
@@ -9,23 +9,24 @@ from app.config import pgvector_enabled_from_env
 from app.db import make_engine
 from tests.conftest import run_migrations
 
-APP_TABLES = {
-    "users",
-    "profiles",
-    "sessions",
-    "subjects",
-    "audit_logs",
-    "embedding_spaces",
-    "documents",
-    "document_pages",
-    "document_chunks",
-    "chunk_vectors",
-    "processing_jobs",
-    "conversations",
-    "conversation_documents",
-    "messages",
-}
 PHASE2_TABLES = {
+    "ai_provider_profiles",
+    "ai_runs",
+    "embedding_spaces",
+    "documents",
+    "document_pages",
+    "document_chunks",
+    "chunk_vectors_384",
+    "chunk_vectors_768",
+    "chunk_vectors_1024",
+    "chunk_vectors_1536",
+    "chunk_vectors_3072",
+    "processing_jobs",
+    "conversations",
+    "conversation_documents",
+    "messages",
+}
+PHASE1_TABLES = {
     "embedding_spaces",
     "documents",
     "document_pages",
@@ -36,6 +37,9 @@ PHASE2_TABLES = {
     "conversation_documents",
     "messages",
 }
+APP_TABLES = {"users", "profiles", "sessions", "subjects", "audit_logs"} | PHASE2_TABLES
+DIMS = (384, 768, 1024, 1536, 3072)
+INDEXED = (384, 768, 1024, 1536)
 
 
 def _tables(url: str) -> set[str]:
@@ -59,38 +63,55 @@ def test_migrations_downgrade_to_base_and_upgrade_again(database_url):
 
 
 def test_migrations_downgrade_one_revision_and_upgrade_again(database_url):
+    """One step down from head lands on Phase 1: the old chunk_vectors table is
+    back and the Phase 2 tables are gone."""
     try:
         run_migrations("downgrade", "-1")
         tables = _tables(database_url)
-        assert not (PHASE2_TABLES & tables)
+        assert not (PHASE2_TABLES - PHASE1_TABLES) & tables
+        assert "chunk_vectors" in tables
+        assert "ai_provider_profiles" not in tables
+        assert "ai_runs" not in tables
         assert {"users", "profiles", "sessions", "subjects", "audit_logs"} <= tables
+        assert PHASE1_TABLES <= tables
     finally:
         run_migrations("upgrade", "head")
     assert APP_TABLES <= _tables(database_url)
+    assert "chunk_vectors" not in _tables(database_url)
 
 
-def test_vector_column_matches_pgvector_setting(database_url):
+def test_vector_tables_match_pgvector_setting(database_url):
     engine = make_engine(database_url)
+    is_postgres = engine.dialect.name == "postgresql"
+    use_pgvector = is_postgres and pgvector_enabled_from_env()
     try:
         inspector = inspect(engine)
-        columns = {column["name"]: column for column in inspector.get_columns("chunk_vectors")}
-        assert "vector" in columns
-        index_names = {index["name"] for index in inspector.get_indexes("chunk_vectors")}
-        is_postgres = engine.dialect.name == "postgresql"
-        use_pgvector = is_postgres and pgvector_enabled_from_env()
-        column_type = str(columns["vector"]["type"]).upper()
+        for dim in DIMS:
+            table = f"chunk_vectors_{dim}"
+            columns = {column["name"]: column for column in inspector.get_columns(table)}
+            assert "vector" in columns
+            index_names = {index["name"] for index in inspector.get_indexes(table)}
+            assert f"ix_chunk_vectors_{dim}_space_id" in index_names
+            hnsw = f"ix_chunk_vectors_{dim}_vector_hnsw"
+            column_type = str(columns["vector"]["type"]).upper()
+            if use_pgvector:
+                assert "VECTOR" in column_type
+                assert f"({dim})" in str(columns["vector"]["type"])
+                if dim in INDEXED:
+                    assert hnsw in index_names
+                else:
+                    # pgvector 0.6 has no halfvec; 3072 dims exceed the HNSW limit.
+                    assert hnsw not in index_names
+            else:
+                assert "VECTOR" not in column_type
+                assert hnsw not in index_names
+                assert "JSON" in column_type or "TEXT" in column_type
         if use_pgvector:
-            assert "VECTOR" in column_type
-            assert "ix_chunk_vectors_vector_hnsw" in index_names
             with engine.connect() as connection:
                 version = connection.execute(
                     text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
                 ).scalar_one_or_none()
             assert version is not None
-        else:
-            assert "VECTOR" not in column_type
-            assert "ix_chunk_vectors_vector_hnsw" not in index_names
-            assert "JSON" in column_type or "TEXT" in column_type
     finally:
         engine.dispose()
 

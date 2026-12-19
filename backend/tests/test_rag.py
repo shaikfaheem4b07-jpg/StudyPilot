@@ -5,7 +5,7 @@ import json
 
 from sqlalchemy import func, select
 
-from app.models import ChunkVector, DocumentChunk, Message
+from app.models import VECTOR_MODELS, DocumentChunk, Message
 from app.rag.answering import (
     MODE,
     MODEL,

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.service import AiRuntime
 from app.models import Document, DocumentPage
 from app.rag.chunking import normalize_ws, split_sentences
 from app.rag.citations import validate_and_strip_citations
@@ -100,12 +101,15 @@ def generate_extractive_answer(
     document_ids: list[uuid.UUID],
     question: str,
     previous_question: str | None = None,
+    runtime: AiRuntime | None = None,
 ) -> AnswerResult:
     if not document_ids:
         return _refusal(REFUSAL_NO_DOCUMENTS, "no_documents")
 
     query = build_query(question, previous_question)
-    retrieved = retrieve(db, owner_id=owner_id, document_ids=document_ids, query=query)
+    retrieved = retrieve(
+        db, owner_id=owner_id, document_ids=document_ids, query=query, runtime=runtime
+    )
     if not retrieved:
         return _refusal(REFUSAL_NO_EVIDENCE, "insufficient_evidence")
 

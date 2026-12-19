@@ -1,26 +1,111 @@
-# StudyPilot AI backend (Phase 1)
+# StudyPilot AI backend (Phase 2)
 
 FastAPI + SQLAlchemy 2.0 + Alembic backend for authentication, subjects,
-document upload/ingestion, local lexical retrieval, citations and streaming
-chat. The frontend (`index.html`) is **not** connected to this API yet; that
-starts in Phase 3 of the master brief. There is no AI provider yet (Phase 2),
-so chat answers run in clearly labelled **extractive mode**.
+document upload/ingestion, retrieval with citations, streaming chat and a
+provider-agnostic AI layer. The frontend (`index.html`) is **not** connected to
+this API yet; that starts in Phase 3 of the master brief. The prototype page
+still calls Gemini directly with a key in `localStorage`.
 
-## What is in Phase 1
+Chat answers use an AI provider when one is configured (profile or
+deployment default). With no provider configured, chat stays in clearly
+labelled **extractive mode** and quotes document sentences.
+
+## What is in the backend
 
 | Area | Endpoints / modules | Notes |
 |---|---|---|
 | Auth | `POST /api/v1/auth/register`, `/login`, `/logout`, `/logout-all`, `GET /auth/me`, `PATCH /profile` | Argon2id passwords, hashed server-side sessions in an HttpOnly `SameSite=Lax` cookie, session rotation on login, login throttling |
 | CSRF / headers | `app/main.py` (`SecurityMiddleware`) | Unsafe methods need a same-origin or allowed `Origin`/`Referer`; CSP, `nosniff`, `X-Frame-Options`, `no-store`, request ids |
 | Subjects | `POST/GET/PATCH/DELETE /api/v1/subjects` | Owner-scoped; other users get a generic 404 |
-| Documents | `POST/GET/PATCH/DELETE /api/v1/documents`, `GET .../pages/{n}`, `POST .../reprocess`, `POST .../summary` | PDF magic-byte and size checks, private local storage, DB-backed job queue, per-page extraction, page-bound chunks, honest failures (corrupt / encrypted / scanned) |
-| RAG | `app/rag/*` | Local lexical hashed embedder (`semantic=False`), hybrid retrieval (vector + keyword, RRF), relevance gate, citation validation, extractive answers, extractive summaries |
-| Chat | `POST/GET/PATCH/DELETE /api/v1/conversations`, `POST .../messages` (SSE) | Persisted conversations and messages; short follow-ups reuse the previous question's terms |
-| Search | `GET /api/v1/search` | Lexical hybrid search across the user's ready documents |
+| Documents | `POST/GET/PATCH/DELETE /api/v1/documents`, `GET .../pages/{n}`, `POST .../reprocess`, `POST .../reembed`, `POST .../summary` | PDF magic-byte and size checks, private local storage, DB-backed job queue, per-page extraction, page-bound chunks, honest failures (corrupt / encrypted / scanned), re-embedding into another embedding profile |
+| AI profiles | `GET /api/v1/ai/adapters`, `POST/GET/PATCH/DELETE /api/v1/ai/profiles`, `POST /api/v1/ai/profiles/{id}/test`, `GET /api/v1/ai/models?profile_id=` | Keys are write-only and encrypted at rest (AES-256-GCM). Responses show only `key_last4`. SSRF-checked base URLs. Deployment-wide profiles (`owner_id` null) are read-only for users |
+| AI layer | `app/ai/*` | Adapters `openai_compatible`, `anthropic`, `gemini`, `azure_openai`, `local_embeddings`, built-in `local_extractive`; normalised errors; retries with backoff, per-provider circuit breaker, per-user rate limit and concurrency limit, monthly token/spend caps; `ai_runs` log with cost estimates |
+| RAG | `app/rag/*` | Per-dimension vector tables (384/768/1024/1536/3072), hybrid retrieval (vector + keyword, RRF) across every embedding space in the selected documents, relevance gate, citation validation, extractive fallback |
+| Chat | `POST/GET/PATCH/DELETE /api/v1/conversations`, `POST .../messages` (SSE) | Persisted conversations and messages. Provider path streams `meta`, `token`, `done` or `meta`, `error`; assistant message stores the cleaned text and validated citations |
+| Search | `GET /api/v1/search` | Hybrid search across the user's ready documents using each document's embedding space |
 | Health | `GET /health`, `GET /health/ready` | Readiness checks the database and storage; reports whether pgvector is active |
 
 All `/api/v1` data is scoped by `owner_id` on the server. Other users' records
 and absent records both return `404 {"error": {"code": "not_found", ...}}`.
+
+## AI provider layer (Phase 2)
+
+### Resolution order
+
+1. `ai_profile_id` chosen on the chat message (or `profile_id` on re-embed)
+2. the user's default profile for that capability
+3. the deployment-wide default profile (`owner_id` null, `is_default=true`)
+4. environment defaults (`AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_CHAT_MODEL`, `AI_EMBEDDING_*`)
+5. built-in `local_extractive` chat / `local_lexical` embeddings
+
+Chat-capable and embedding-capable defaults are separate: a chat-only default
+and an embedding-only default can both be active.
+
+### Keys and rotation
+
+Create a profile with `api_key`; it is encrypted with `APP_ENCRYPTION_KEY`
+(AES-256-GCM, key id `APP_ENCRYPTION_KEY_ID`) and never returned again.
+Saving a key requires `APP_ENCRYPTION_KEY`; otherwise the API returns
+`503 encryption_not_configured`. To rotate:
+
+1. Keep the old key in `APP_ENCRYPTION_PREVIOUS_KEYS="v1:OLD_KEY"`.
+2. Set the new `APP_ENCRYPTION_KEY` and `APP_ENCRYPTION_KEY_ID`.
+3. Run `python -m app.ai.rotate_keys` (re-encrypts rows whose key id differs).
+4. Remove the old key from `APP_ENCRYPTION_PREVIOUS_KEYS`.
+
+A row encrypted with an unknown key id fails with `409 stored_key_unreadable`
+and never exposes ciphertext.
+
+### Chat with a provider
+
+- Retrieved chunks go into the user message inside a delimited untrusted data
+  block (`<<<UNTRUSTED_DOCUMENT_CHUNKS>>> ... <<<END_UNTRUSTED_DOCUMENT_CHUNKS>>>`).
+  Delimiter strings inside document text or filenames are neutralised. The
+  system prompt says the block is untrusted data and must never be followed as
+  instructions.
+- Citation markers `[S1]..[Sn]` are assigned by the server from retrieved
+  chunks. After streaming, `validate_and_strip_citations` removes any marker
+  that was not supplied (or whose snippet is not on the cited page), stores the
+  cleaned text, and adds the flag `invalid_citations_removed`.
+- `ContextTooLong` triggers one retry with history dropped and at most two
+  chunks; the answer carries the flag `context_trimmed`.
+- Retryable provider errors retry up to `AI_MAX_RETRIES` (exponential backoff
+  with jitter) before the first token. Failure emits an `error` event with a
+  safe code/message, stores an assistant message flagged `provider_error`, and
+  logs an error row in `ai_runs`.
+- Providers whose `streaming` capability is false are called non-streaming and
+  returned as one `token` event.
+- History sent to the provider is the last `AI_HISTORY_MAX_TURNS` turns of the
+  conversation (cleaned assistant text).
+- No evidence → refusal (`insufficient_evidence`), provider not called.
+
+### Embeddings and re-embedding
+
+- Vectors live in `chunk_vectors_384`, `_768`, `_1024`, `_1536`, `_3072`.
+  PostgreSQL + `PGVECTOR_ENABLED=true` uses `vector(dim)` for all five;
+  HNSW cosine indexes exist for 384/768/1024/1536. 3072 uses `vector(3072)`
+  without an index (pgvector 0.6.2 lacks `halfvec`; exact cosine is used).
+  Otherwise vectors are JSON and cosine runs in Python.
+- `EmbeddingSpace` is keyed by `(provider, model, dim)` and records
+  `profile_id` and `semantic` (true for provider embeddings).
+- `POST /api/v1/documents/{id}/reembed` (optional `{"profile_id": ...}`) queues
+  a `reembed` job. It embeds all chunks first; any provider error leaves the
+  document `ready` with its old vectors. On success old vectors are replaced,
+  chunks move to the new space, and `documents.embedding_model/embedding_dim`
+  are updated. The job is not auto-retried (provider calls use
+  `AI_MAX_RETRIES`); start a new job to try again.
+- Retrieval embeds the query once per space that appears in the selected
+  documents. A space with no usable profile is skipped for vector search
+  (keyword ranking still works).
+
+### Limits and cost log
+
+- Rate limit, concurrency guard and circuit breaker are **in memory per API
+  process**. With several API workers each has its own counters.
+- Every provider call (success or error) is logged to `ai_runs` with tokens,
+  latency, status, error code and adapter/model. If the model is in
+  `AI_PRICE_TABLE` and usage is present, `estimated_cost_usd` is stored with
+  `cost_known=true`; otherwise `cost_known=false` and cost is null.
 
 ## Run locally
 
@@ -58,38 +143,62 @@ cd backend
 `scripts/test_matrix.py` starts a temporary PostgreSQL 16.2 cluster with the
 bundled `pgserver` dev dependency (UTF-8, pgvector 0.6.2 available) and runs
 the whole test suite three times: SQLite, PostgreSQL with the JSON vector
-fallback, and PostgreSQL with pgvector (`vector(384)` column plus HNSW index).
+fallback, and PostgreSQL with pgvector (`vector(dim)` columns and HNSW indexes).
+
+Provider tests use `httpx.MockTransport`; they never call a real provider:
+
+- `tests/test_ai_conformance.py`: every HTTP adapter through the same cases
+  (complete, stream, error mapping, no redirects, timeouts, capabilities,
+  embeddings, model list, key never in URL/body) plus adapter metadata.
+- `tests/test_ai_units.py`: crypto, SSRF, limits, pricing, backoff, JSON-mode
+  negotiation and repair, non-streaming fallback, prompt building and context
+  trimming, local embeddings missing-package error.
+- `tests/test_ai_profiles.py`: profile CRUD, key encryption/rotation,
+  ownership, read-only deployment profiles, test/models endpoints, resolution
+  order, rate limit, retries, circuit breaker, budgets, `ai_runs` cost.
+- `tests/test_ai_chat.py`: provider streaming chat with citation validation,
+  error events, context trimming, prompt-injection isolation, re-embed
+  success/failure/conflicts and multi-space retrieval.
 
 ## Migrations
 
 - `migrations/versions/0001_phase1_foundation.py`: users, profiles, sessions, subjects, audit_logs
 - `migrations/versions/0002_phase1_documents_rag.py`: embedding_spaces, documents, document_pages, document_chunks, chunk_vectors, processing_jobs, conversations, conversation_documents, messages
+- `migrations/versions/0003_phase2_ai.py`: ai_provider_profiles, ai_runs, `embedding_spaces.profile_id`, `documents.embedding_model/embedding_dim`, `processing_jobs.params`, per-dimension vector tables (replaces `chunk_vectors`)
 
-The `chunk_vectors.vector` column is `vector(384)` with an HNSW cosine index
-only when the database is PostgreSQL **and** `PGVECTOR_ENABLED=true`. Otherwise
-it is JSON and cosine similarity runs in Python. The environment variable is
-read from the process environment (not just a settings object) because the
-migration, the ORM column type and retrieval must agree on it.
+The vector column types are `vector(dim)` (plus HNSW index for dims ≤ 1536)
+only when the database is PostgreSQL **and** `PGVECTOR_ENABLED=true`.
+Otherwise they are JSON and cosine similarity runs in Python. The environment
+variable is read from the process environment (not just a settings object)
+because the migration, the ORM column type and retrieval must agree on it.
+
+`0003` copies existing 384-dimension rows from `chunk_vectors` into
+`chunk_vectors_384` and drops the old table. Its downgrade recreates
+`chunk_vectors` and copies 384-dimension rows back; vectors in other
+dimensions have no home in the old schema and are lost on downgrade.
 
 Up and down migrations are tested (`tests/test_migrations.py`, including one
 revision and back to base). The `vector` extension is shared and is not
 dropped on downgrade.
 
-## Known limitations (Phase 1)
+## Known limitations (Phase 2)
 
-- No AI provider layer yet. Answers are extractive quotes in a labelled
-  extractive mode; nothing is rewritten or generated by a model. Phase 2 adds
-  the provider-agnostic layer and replaces this path.
-- The local embedder is lexical (hashed words and word bigrams), not semantic.
-- Only one embedding space (384 dimensions, `local_lexical`) exists in this
-  phase. The migration fixes `vector(384)`; more dimensions arrive with Phase 2.
-- OCR is not available; scanned PDFs fail with `scanned_or_empty`.
-- Login throttling is in memory per API process. Use one worker or move it to
-  a shared store before running several API processes.
-- Uploads are stored on local disk only. Object storage is a later phase.
+- The frontend (`index.html`) is not connected to this backend. It still calls
+  Gemini directly with a key in `localStorage`; removing that key is part of
+  the Phase 3 work.
+- Rate limits, concurrency guard and circuit breaker are per API process, not
+  shared across workers.
+- `local_embeddings` needs the optional `sentence-transformers` package, which
+  is not in `requirements.txt`. Without it the adapter fails honestly with
+  `provider_unavailable` ("Local embedding models are not installed").
+- Each adapter is tested against a mock transport, not against live vendor
+  APIs. Real provider keys were not available for this build.
+- Extractive chat remains the default when no provider is configured; summaries
+  are still extractive even when a provider is configured.
+- The local lexical embedder is lexical, not semantic. OCR is not available;
+  scanned PDFs fail with `scanned_or_empty`.
+- Login throttling is in memory per process. Upload storage is local disk only.
 - Session cookies are `Secure` only when `APP_ENV=production` or
   `SESSION_COOKIE_SECURE=true`; set one of them in production.
-- The `index.html` prototype still calls Gemini directly with a key in
-  `localStorage` and is not connected to this backend.
 - The test client uses Starlette's deprecated `httpx` integration; it emits a
   warning but does not affect results.

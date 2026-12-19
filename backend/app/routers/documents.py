@@ -11,13 +11,15 @@ from app.audit import record_audit
 from app.db import utcnow
 from app.deps import CurrentAuth, DbSession, get_owned_or_404, require_ready_document
 from app.errors import AppError
+from app.ai.service import get_visible_profile
 from app.models import Document, DocumentChunk, DocumentPage, ProcessingJob, Subject
 from app.rag.answering import summarize_document
-from app.rag.jobs import enqueue_ingest_job, process_job_by_id
+from app.rag.jobs import enqueue_ingest_job, enqueue_reembed_job, process_job_by_id
 from app.schemas import (
     DocumentDetailOut,
     DocumentListOut,
     DocumentOut,
+    DocumentReembedRequest,
     DocumentRenameRequest,
     JobOut,
     PageMetaOut,
@@ -120,7 +122,9 @@ async def upload_document(
     db.commit()
 
     if settings.job_runner == "inline":
-        background_tasks.add_task(process_job_by_id, request.app.state.engine, settings, job.id)
+        background_tasks.add_task(
+            process_job_by_id, request.app.state.engine, settings, job.id, request.app.state.ai_runtime
+        )
     return document
 
 
@@ -212,8 +216,38 @@ def reprocess_document(
     record_audit(db, "document.reprocess", actor_user_id=auth.user.id, entity_type="document", entity_id=document.id)
     db.commit()
     if settings.job_runner == "inline":
-        background_tasks.add_task(process_job_by_id, request.app.state.engine, settings, job.id)
+        background_tasks.add_task(
+            process_job_by_id, request.app.state.engine, settings, job.id, request.app.state.ai_runtime
+        )
     return document
+
+
+@router.post("/{document_id}/reembed", status_code=202, response_model=JobOut)
+def reembed_document(
+    document_id: uuid.UUID,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    auth: CurrentAuth,
+    db: DbSession,
+    payload: DocumentReembedRequest | None = None,
+):
+    """Queue a re-embed job using a chosen (or the default) embedding profile.
+    Old vectors stay valid until the new ones replace them."""
+    settings = request.app.state.settings
+    document = get_owned_or_404(db, Document, document_id, auth.user.id)
+    profile_id = payload.profile_id if payload is not None else None
+    if profile_id is not None:
+        profile = get_visible_profile(db, profile_id, auth.user.id)
+        if not profile.embedding_model:
+            raise AppError(422, "profile_not_embedding_capable", "The chosen AI profile has no embedding model.")
+    job = enqueue_reembed_job(db, document, profile_id=profile_id)
+    record_audit(db, "document.reembed", actor_user_id=auth.user.id, entity_type="document", entity_id=document.id)
+    db.commit()
+    if settings.job_runner == "inline":
+        background_tasks.add_task(
+            process_job_by_id, request.app.state.engine, settings, job.id, request.app.state.ai_runtime
+        )
+    return job
 
 
 @router.post("/{document_id}/summary", response_model=SummaryOut)

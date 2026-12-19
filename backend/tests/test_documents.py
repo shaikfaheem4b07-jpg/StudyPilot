@@ -6,7 +6,7 @@ from pathlib import Path
 from sqlalchemy import func, select
 
 from app.models import (
-    ChunkVector,
+    VECTOR_MODELS,
     Document,
     DocumentChunk,
     DocumentPage,
@@ -72,8 +72,13 @@ def test_upload_processes_pdf_into_pages_chunks_and_vectors(client, db_session):
     assert all(c.owner_id != user.id or str(c.owner_id) == user.id for c in chunks)
     assert all(1 <= c.page_number <= 3 for c in chunks)
 
-    vectors = db_session.execute(select(func.count()).select_from(ChunkVector)).scalar_one()
+    vectors = sum(
+        db_session.execute(select(func.count()).select_from(model)).scalar_one()
+        for model in VECTOR_MODELS.values()
+    )
     assert vectors == len(chunks)
+    assert doc["embedding_model"] == "local-lexical-hash-v1"
+    assert doc["embedding_dim"] == 384
 
     space = db_session.execute(select(EmbeddingSpace)).scalar_one()
     assert space.provider == "local_lexical"
@@ -225,7 +230,7 @@ def test_delete_document_removes_rows_file_and_links(client, db_session):
     assert client.get(f"/api/v1/documents/{doc['id']}").status_code == 404
     assert not file_path.exists()
 
-    for model in (Document, DocumentPage, DocumentChunk, ChunkVector, ProcessingJob):
+    for model in (Document, DocumentPage, DocumentChunk, *VECTOR_MODELS.values(), ProcessingJob):
         assert db_session.execute(select(func.count()).select_from(model)).scalar_one() == 0
     conversation_after = client.get(f"/api/v1/conversations/{conversation['id']}")
     assert conversation_after.status_code == 200

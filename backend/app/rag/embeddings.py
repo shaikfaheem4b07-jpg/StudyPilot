@@ -10,10 +10,7 @@ import hashlib
 import math
 import re
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from app.models import EMBEDDING_DIM, EmbeddingSpace
+from app.models import EMBEDDING_DIM
 
 PROVIDER = "local_lexical"
 MODEL = "local-lexical-hash-v1"
@@ -74,18 +71,3 @@ def cosine(a: list[float], b: list[float]) -> float:
     if norm_a == 0.0 or norm_b == 0.0:
         return 0.0
     return dot / (norm_a * norm_b)
-
-
-def get_or_create_space(db: Session) -> EmbeddingSpace:
-    space = db.execute(
-        select(EmbeddingSpace).where(
-            EmbeddingSpace.provider == PROVIDER,
-            EmbeddingSpace.model == MODEL,
-            EmbeddingSpace.dim == DIM,
-        )
-    ).scalar_one_or_none()
-    if space is None:
-        space = EmbeddingSpace(provider=PROVIDER, model=MODEL, dim=DIM, semantic=SEMANTIC)
-        db.add(space)
-        db.flush()
-    return space

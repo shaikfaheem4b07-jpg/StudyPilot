@@ -157,8 +157,14 @@ class DocumentOut(BaseModel):
     size_bytes: int
     content_type: str
     embedding_space_id: uuid.UUID | None
+    embedding_model: str | None
+    embedding_dim: int | None
     created_at: datetime
     updated_at: datetime
+
+
+class DocumentReembedRequest(BaseModel):
+    profile_id: uuid.UUID | None = None
 
 
 class PageMetaOut(BaseModel):
@@ -266,6 +272,7 @@ class ConversationListOut(BaseModel):
 
 class MessageCreateRequest(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
+    ai_profile_id: uuid.UUID | None = None
 
     @field_validator("content")
     @classmethod
@@ -313,3 +320,107 @@ class SearchResultsOut(BaseModel):
     note: str
     hits: list[SearchHitOut]
     total: int
+
+
+# ---------- AI provider profiles ----------
+
+
+def _strip_or_none(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
+class AiProfileCreateRequest(BaseModel):
+    label: str = Field(min_length=1, max_length=80)
+    adapter: str = Field(min_length=1, max_length=40)
+    base_url: str | None = Field(default=None, max_length=500)
+    chat_model: str | None = Field(default=None, max_length=120)
+    embedding_model: str | None = Field(default=None, max_length=120)
+    embedding_dim: int | None = None
+    # Write-only: never returned by any endpoint.
+    api_key: str | None = Field(default=None, max_length=500)
+    extra: dict | None = None
+    is_default: bool = False
+
+    @field_validator("label")
+    @classmethod
+    def _clean_label(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Label cannot be empty.")
+        return value
+
+    @field_validator("base_url", "chat_model", "embedding_model")
+    @classmethod
+    def _clean_optional(cls, value: str | None) -> str | None:
+        return _strip_or_none(value)
+
+    @field_validator("api_key")
+    @classmethod
+    def _clean_key(cls, value: str | None) -> str | None:
+        return _strip_or_none(value)
+
+
+class AiProfileUpdateRequest(BaseModel):
+    label: str | None = Field(default=None, min_length=1, max_length=80)
+    base_url: str | None = Field(default=None, max_length=500)
+    chat_model: str | None = Field(default=None, max_length=120)
+    embedding_model: str | None = Field(default=None, max_length=120)
+    embedding_dim: int | None = None
+    api_key: str | None = Field(default=None, max_length=500)
+    extra: dict | None = None
+    is_default: bool | None = None
+
+    @field_validator("label", "base_url", "chat_model", "embedding_model", "api_key")
+    @classmethod
+    def _clean_optional(cls, value: str | None) -> str | None:
+        return _strip_or_none(value)
+
+
+class AiProfileOut(BaseModel):
+    id: uuid.UUID
+    owner_scope: str
+    label: str
+    adapter: str
+    base_url: str | None
+    chat_model: str | None
+    embedding_model: str | None
+    embedding_dim: int | None
+    has_key: bool
+    key_last4: str | None
+    is_default: bool
+    extra: dict | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AiProfileListOut(BaseModel):
+    items: list[AiProfileOut]
+    total: int
+
+
+class AiTestPartOut(BaseModel):
+    ok: bool
+    model: str | None
+    latency_ms: int | None
+    capabilities: dict | None
+    dim: int | None
+    error: dict | None
+
+
+class AiTestResultOut(BaseModel):
+    profile_id: uuid.UUID
+    key_last4: str | None
+    chat: AiTestPartOut | None
+    embedding: AiTestPartOut | None
+
+
+class AiModelsOut(BaseModel):
+    profile_id: uuid.UUID
+    adapter: str
+    supported: bool
+    free_text: bool
+    models: list[str]
+    message: str | None

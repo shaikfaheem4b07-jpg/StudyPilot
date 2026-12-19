@@ -27,6 +27,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 os.environ.setdefault("APP_ENV", "test")
 os.environ.setdefault("PGVECTOR_ENABLED", "false")
 os.environ.setdefault("SESSION_COOKIE_SECURE", "false")
+os.environ.setdefault("APP_ENCRYPTION_KEY", "unit-test-encryption-key")
 
 from app.config import Settings  # noqa: E402
 from app.db import Base, make_engine  # noqa: E402
@@ -92,14 +93,15 @@ def _clean_database_after_test(database_url):
 def app_factory(database_url, tmp_path, monkeypatch):
     engines = []
 
-    def _make(**env_overrides) -> object:
+    def _make(_ai_transport=None, **env_overrides) -> object:
         monkeypatch.setenv("DATABASE_URL", database_url)
         monkeypatch.setenv("APP_ENV", "test")
         monkeypatch.setenv("UPLOAD_DIR", str(tmp_path / "uploads"))
+        monkeypatch.setenv("APP_ENCRYPTION_KEY", "unit-test-encryption-key")
         for key, value in env_overrides.items():
             monkeypatch.setenv(key.upper(), str(value))
         settings = Settings()
-        app = create_app(settings)
+        app = create_app(settings, ai_transport=_ai_transport)
         engines.append(app.state.engine)
         return app
 

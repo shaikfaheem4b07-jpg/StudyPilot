@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from sqlalchemy import select
 
 from app.deps import CurrentAuth, DbSession, get_owned_or_404
@@ -17,6 +17,7 @@ router = APIRouter(prefix="/search", tags=["search"])
 
 @router.get("", response_model=SearchResultsOut)
 def search(
+    request: Request,
     auth: CurrentAuth,
     db: DbSession,
     q: str = Query(min_length=1, max_length=400),
@@ -36,7 +37,12 @@ def search(
         )
 
     results = retrieve(
-        db, owner_id=auth.user.id, document_ids=doc_ids, query=q, top_k=limit
+        db,
+        owner_id=auth.user.id,
+        document_ids=doc_ids,
+        query=q,
+        top_k=limit,
+        runtime=request.app.state.ai_runtime,
     )
     hits = [
         SearchHitOut(

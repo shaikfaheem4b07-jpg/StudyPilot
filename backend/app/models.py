@@ -11,6 +11,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Numeric,
     Index,
     Integer,
     String,
@@ -167,6 +168,67 @@ class EmbeddingSpace(Base):
     model: Mapped[str] = mapped_column(String(80), nullable=False)
     dim: Mapped[int] = mapped_column(Integer, nullable=False)
     semantic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    profile_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("ai_provider_profiles.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+
+
+class AiProviderProfile(Base):
+    __tablename__ = "ai_provider_profiles"
+    __table_args__ = (
+        CheckConstraint(
+            "chat_model IS NOT NULL OR embedding_model IS NOT NULL", name="ck_ai_profiles_has_model"
+        ),
+        CheckConstraint(
+            "embedding_dim IS NULL OR embedding_dim > 0", name="ck_ai_profiles_embedding_dim"
+        ),
+        Index("ix_ai_provider_profiles_owner_created", "owner_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=uuid.uuid4)
+    # owner_id NULL means a deployment-wide profile (read-only for users).
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=True
+    )
+    label: Mapped[str] = mapped_column(String(80), nullable=False)
+    adapter: Mapped[str] = mapped_column(String(40), nullable=False)
+    base_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    chat_model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    embedding_model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    embedding_dim: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    key_ciphertext: Mapped[str | None] = mapped_column(Text, nullable=True)
+    key_last4: Mapped[str | None] = mapped_column(String(4), nullable=True)
+    key_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    extra: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class AiRun(Base):
+    __tablename__ = "ai_runs"
+    __table_args__ = (Index("ix_ai_runs_owner_created", "owner_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=uuid.uuid4)
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    profile_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("ai_provider_profiles.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    request_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    adapter: Mapped[str] = mapped_column(String(40), nullable=False)
+    model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    status: Mapped[str] = mapped_column(String(12), nullable=False)
+    error_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    prompt_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    completion_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    total_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    estimated_cost_usd: Mapped[float | None] = mapped_column(Numeric(12, 6), nullable=True)
+    cost_known: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
 
 
@@ -199,6 +261,8 @@ class Document(Base):
     embedding_space_id: Mapped[uuid.UUID | None] = mapped_column(
         GUID, ForeignKey("embedding_spaces.id", ondelete="SET NULL"), nullable=True
     )
+    embedding_model: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    embedding_dim: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow, onupdate=utcnow)
 
@@ -245,8 +309,8 @@ class DocumentChunk(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
 
 
-class ChunkVector(Base):
-    __tablename__ = "chunk_vectors"
+class ChunkVector384(Base):
+    __tablename__ = "chunk_vectors_384"
 
     chunk_id: Mapped[uuid.UUID] = mapped_column(
         GUID, ForeignKey("document_chunks.id", ondelete="CASCADE"), primary_key=True
@@ -254,7 +318,70 @@ class ChunkVector(Base):
     space_id: Mapped[uuid.UUID] = mapped_column(
         GUID, ForeignKey("embedding_spaces.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    vector: Mapped[list[float]] = mapped_column(EmbeddingVector(EMBEDDING_DIM), nullable=False)
+    vector: Mapped[list[float]] = mapped_column(EmbeddingVector(384), nullable=False)
+
+
+class ChunkVector768(Base):
+    __tablename__ = "chunk_vectors_768"
+
+    chunk_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("document_chunks.id", ondelete="CASCADE"), primary_key=True
+    )
+    space_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("embedding_spaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    vector: Mapped[list[float]] = mapped_column(EmbeddingVector(768), nullable=False)
+
+
+class ChunkVector1024(Base):
+    __tablename__ = "chunk_vectors_1024"
+
+    chunk_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("document_chunks.id", ondelete="CASCADE"), primary_key=True
+    )
+    space_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("embedding_spaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    vector: Mapped[list[float]] = mapped_column(EmbeddingVector(1024), nullable=False)
+
+
+class ChunkVector1536(Base):
+    __tablename__ = "chunk_vectors_1536"
+
+    chunk_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("document_chunks.id", ondelete="CASCADE"), primary_key=True
+    )
+    space_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("embedding_spaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    vector: Mapped[list[float]] = mapped_column(EmbeddingVector(1536), nullable=False)
+
+
+class ChunkVector3072(Base):
+    """3072-dim vectors: stored as vector(3072) on pgvector, no HNSW index
+    (pgvector's index limit is 2,000 dims and the bundled 0.6.2 release has no
+    halfvec). Search uses exact cosine, which works without an index."""
+
+    __tablename__ = "chunk_vectors_3072"
+
+    chunk_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("document_chunks.id", ondelete="CASCADE"), primary_key=True
+    )
+    space_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("embedding_spaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    vector: Mapped[list[float]] = mapped_column(EmbeddingVector(3072), nullable=False)
+
+
+VECTOR_MODELS: dict[int, type] = {
+    384: ChunkVector384,
+    768: ChunkVector768,
+    1024: ChunkVector1024,
+    1536: ChunkVector1536,
+    3072: ChunkVector3072,
+}
+VECTOR_DIMS: tuple[int, ...] = (384, 768, 1024, 1536, 3072)
+INDEXED_VECTOR_DIMS: tuple[int, ...] = (384, 768, 1024, 1536)
 
 
 class ProcessingJob(Base):
@@ -275,6 +402,7 @@ class ProcessingJob(Base):
     error_message: Mapped[str | None] = mapped_column(String(300), nullable=True)
     locked_by: Mapped[str | None] = mapped_column(String(80), nullable=True)
     locked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    params: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow, onupdate=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
