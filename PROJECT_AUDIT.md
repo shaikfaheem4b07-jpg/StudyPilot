@@ -98,6 +98,9 @@ a profile, with empty browser storage. No live vendor API was called.
   the new frontend and were checked in a browser against a local mock provider.
 - Flashcards, SM-2 reviews, the daily queue, review history and a weak-topic
   list are now built and were checked in a browser (Phase 6).
+- The React app now has a design-token shell with dark, light and system
+  themes, a `Ctrl+K` command palette, a notification centre and dashboard
+  skeletons (Phase 7).
 - Report/poster numbers remain unmeasured and hard-coded.
 - The new frontend's provider test used a local mock provider, not a live vendor API.
 

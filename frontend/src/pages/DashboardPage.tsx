@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { api, ApiError, fetchReady } from '../lib/api'
+import { LoadingRegion, SkeletonCards, SkeletonText } from '../components/Skeleton'
 import type { AiProfile, Mastery, Quiz, ReadyStatus, User } from '../lib/types'
 
 export function DashboardPage() {
@@ -11,6 +12,7 @@ export function DashboardPage() {
   const [mastery, setMastery] = useState<Mastery | null>(null)
   const [dueCards, setDueCards] = useState(0)
   const [ready, setReady] = useState<ReadyStatus | null>(null)
+  const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [displayName, setDisplayName] = useState(user?.display_name ?? '')
   const [saveMessage, setSaveMessage] = useState<string | null>(null)
@@ -34,6 +36,8 @@ export function DashboardPage() {
       setDueCards(deckList.items.reduce((total, deck) => total + deck.due_count, 0))
     } catch (err) {
       setLoadError(err instanceof ApiError ? err.message : 'Could not load your dashboard.')
+    } finally {
+      setLoading(false)
     }
   }, [])
 
@@ -77,7 +81,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold text-white">Dashboard</h1>
+        <h1 className="text-2xl font-bold text-ink">Dashboard</h1>
         <p className="mt-1 text-sm text-muted">
           Welcome{user?.display_name ? `, ${user.display_name}` : ''}. This page uses your real account from the
           StudyPilot backend.
@@ -90,24 +94,29 @@ export function DashboardPage() {
         </div>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Account summary">
+      {loading ? (
+        <LoadingRegion label="Loading dashboard">
+          <SkeletonCards count={5} />
+        </LoadingRegion>
+      ) : (
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Account summary">
         <div className="card">
           <p className="text-xs uppercase tracking-wide text-muted">Account</p>
-          <p className="mt-2 truncate text-sm font-semibold text-white">{user?.email}</p>
+          <p className="mt-2 truncate text-sm font-semibold text-ink">{user?.email}</p>
           <p className="mt-1 text-xs text-muted">
             Member since {user ? new Date(user.created_at).toLocaleDateString() : '-'}
           </p>
         </div>
         <div className="card">
           <p className="text-xs uppercase tracking-wide text-muted">AI provider profiles</p>
-          <p className="mt-2 text-2xl font-bold text-white">{profiles.length}</p>
+          <p className="mt-2 text-2xl font-bold text-ink">{profiles.length}</p>
           <Link to="/ai-providers" className="mt-1 inline-block text-xs font-medium text-cyan hover:underline">
             Manage AI providers
           </Link>
         </div>
         <div className="card">
           <p className="text-xs uppercase tracking-wide text-muted">Quiz average</p>
-          <p className="mt-2 text-2xl font-bold text-white">
+          <p className="mt-2 text-2xl font-bold text-ink">
             {quizAverage !== null ? `${quizAverage}%` : '-'}
           </p>
           <p className="mt-1 text-xs text-muted">
@@ -119,7 +128,7 @@ export function DashboardPage() {
         </div>
         <div className="card">
           <p className="text-xs uppercase tracking-wide text-muted">Cards due today</p>
-          <p className="mt-2 text-2xl font-bold text-white">{dueCards}</p>
+          <p className="mt-2 text-2xl font-bold text-ink">{dueCards}</p>
           <p className="mt-1 text-xs text-muted">
             <Link to="/flashcards" className="font-medium text-cyan hover:underline">
               Review flashcards
@@ -128,7 +137,7 @@ export function DashboardPage() {
         </div>
         <div className="card">
           <p className="text-xs uppercase tracking-wide text-muted">Chat mode</p>
-          <p className="mt-2 text-sm font-semibold text-white">
+          <p className="mt-2 text-sm font-semibold text-ink">
             {hasChatDefault ? 'Your default AI provider' : hasAnyProvider ? 'No default chat profile set' : 'Extractive mode'}
           </p>
           <p className="mt-1 text-xs text-muted">
@@ -138,14 +147,17 @@ export function DashboardPage() {
           </p>
         </div>
       </section>
+      )}
 
       <section className="card" aria-label="Weak topics">
-        <h2 className="text-lg font-semibold text-white">Weak topics</h2>
+        <h2 className="text-lg font-semibold text-ink">Weak topics</h2>
         <p className="mt-1 text-xs text-muted">
           Mastery compares correct quiz answers with reviews rated Hard, Good or Easy. Below{' '}
           {mastery?.threshold ?? 60}% counts as weak.
         </p>
-        {mastery === null ? (
+        {loading ? (
+          <SkeletonText className="mt-4" lines={3} />
+        ) : mastery === null ? (
           <p className="mt-3 text-sm text-muted">Loading mastery...</p>
         ) : weakTopics.length === 0 ? (
           <p className="mt-3 text-sm text-muted">
@@ -159,13 +171,13 @@ export function DashboardPage() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-white">{item.subject_name}</p>
+                  <p className="truncate text-sm font-medium text-ink">{item.subject_name}</p>
                   <p className="text-xs text-muted">
                     Quiz {item.quiz_correct}/{item.quiz_total} - good reviews{' '}
                     {item.review_successes}/{item.reviews} - {item.cards_due} cards due
                   </p>
                 </div>
-                <span className="badge border-amber-500/40 text-amber-200">
+                <span className="badge border-warn/40 text-warn">
                   {item.mastery_percent}%
                 </span>
               </li>
@@ -175,33 +187,33 @@ export function DashboardPage() {
       </section>
 
       <section className="card" aria-label="Backend status">
-        <h2 className="text-lg font-semibold text-white">Backend status</h2>
+        <h2 className="text-lg font-semibold text-ink">Backend status</h2>
         {ready === null ? (
           <p className="mt-2 text-sm text-muted">Checking the backend...</p>
         ) : (
           <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
             <div className="flex justify-between gap-3 rounded-xl bg-surface px-3 py-2">
               <dt className="text-muted">Service</dt>
-              <dd className="font-medium text-white">{ready.status}</dd>
+              <dd className="font-medium text-ink">{ready.status}</dd>
             </div>
             <div className="flex justify-between gap-3 rounded-xl bg-surface px-3 py-2">
               <dt className="text-muted">Database</dt>
-              <dd className="font-medium text-white">{ready.database ?? 'unknown'}</dd>
+              <dd className="font-medium text-ink">{ready.database ?? 'unknown'}</dd>
             </div>
             <div className="flex justify-between gap-3 rounded-xl bg-surface px-3 py-2">
               <dt className="text-muted">Storage</dt>
-              <dd className="font-medium text-white">{ready.storage ?? 'unknown'}</dd>
+              <dd className="font-medium text-ink">{ready.storage ?? 'unknown'}</dd>
             </div>
             <div className="flex justify-between gap-3 rounded-xl bg-surface px-3 py-2">
               <dt className="text-muted">pgvector</dt>
-              <dd className="font-medium text-white">{ready.pgvector ? 'active' : 'off'}</dd>
+              <dd className="font-medium text-ink">{ready.pgvector ? 'active' : 'off'}</dd>
             </div>
           </dl>
         )}
       </section>
 
       <section className="card" aria-label="Account settings">
-        <h2 className="text-lg font-semibold text-white">Account settings</h2>
+        <h2 className="text-lg font-semibold text-ink">Account settings</h2>
         <form className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end" onSubmit={saveProfile}>
           <div className="flex-1">
             <label className="label" htmlFor="display-name">

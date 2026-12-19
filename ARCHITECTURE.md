@@ -1,6 +1,6 @@
 # ARCHITECTURE.md: StudyPilot AI
 
-## 1. Current architecture (as built, Phase 6)
+## 1. Current architecture (as built, Phase 7)
 
 ```mermaid
 flowchart LR
@@ -13,8 +13,12 @@ flowchart LR
 
 - `frontend/` is the React + TypeScript + Tailwind app: login/register,
   protected routes, dashboard, AI provider settings, subjects, document
-  upload and processing status, chat with streamed answers and citations, and
-  quizzes with saved scores.
+  upload and processing status, chat with streamed answers and citations,
+  quizzes with saved scores, and flashcards with reviews.
+- The shell (Phase 7) uses design tokens in CSS variables (`src/index.css`,
+  `tailwind.config.js`), a `ThemeProvider` for dark, light and system themes, a
+  `Ctrl+K` command palette, a notification centre built from due cards and weak
+  topics, and skeleton placeholders on the dashboard.
 - `backend/app/assessment/` builds fill-the-blank quizzes from verbatim
   document sentences. The answer key stays on the server; attempts and scores
   are stored in `quiz_attempts` and `quiz_answers`.
@@ -133,7 +137,9 @@ Password hashing (Argon2/bcrypt), short-lived sessions, server-side authorizatio
 
 ## 9. Design system
 
-Tokens from the brief: background `#080B14`, secondary `#101525`, cards `#151C2E`, primary `#8B5CF6`, blue `#3B82F6`, cyan `#22D3EE`, text `#F8FAFC`, muted `#94A3B8`. Implement as CSS variables / Tailwind theme so light and dark themes share components. Check contrast (muted text on cards) before finalising.
+Tokens from the brief: background `#080B14`, secondary `#101525`, cards `#151C2E`, primary `#8B5CF6`, blue `#3B82F6`, cyan `#22D3EE`, text `#F8FAFC`, muted `#94A3B8`.
+
+As built: the tokens are CSS variables with RGB channels in `frontend/src/index.css`, and `tailwind.config.js` maps `bg`, `surface`, `card`, `line`, `hover`, `primary`, `accent`, `cyan`, `ink`, `muted`, `err`, `ok` and `warn` to them. A `data-theme="dark|light"` attribute on `<html>` switches the values, so every component is theme-neutral. Measured contrast: body text 16.5:1 (light) and 18.8:1 (dark), muted text on cards 7.6:1 and 6.6:1, primary button 5.7:1 in both themes (the dark theme uses the deeper violet `#7C3AED`).
 
 ## 10. Quality gates
 

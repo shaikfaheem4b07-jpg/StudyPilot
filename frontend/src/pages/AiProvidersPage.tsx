@@ -23,7 +23,7 @@ function PartLine({ title, part }: { title: string; part: AiTestPart }) {
           .map(([key]) => key.replace('_', ' '))
       : []
     return (
-      <p className="text-emerald-200">
+      <p className="text-ok">
         {title}: OK
         {part.model ? ` - ${part.model}` : ''}
         {part.latency_ms !== null ? ` - ${part.latency_ms} ms` : ''}
@@ -33,7 +33,7 @@ function PartLine({ title, part }: { title: string; part: AiTestPart }) {
     )
   }
   return (
-    <p className="text-rose-200" role="alert">
+    <p className="text-err" role="alert">
       {title}: Failed - {part.error?.message ?? 'Unknown provider error'}
       {part.error?.code ? ` (${part.error.code})` : ''}
     </p>
@@ -248,7 +248,7 @@ export function AiProvidersPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-2xl font-bold text-white">AI providers</h1>
+        <h1 className="text-2xl font-bold text-ink">AI providers</h1>
         <p className="mt-1 text-sm text-muted">
           Add your own AI provider profiles. Keys are sent once to the backend, encrypted there, and never stored in
           this browser.
@@ -262,7 +262,7 @@ export function AiProvidersPage() {
       )}
 
       <section className="card" aria-label="Add provider profile">
-        <h2 className="text-lg font-semibold text-white">Add a provider profile</h2>
+        <h2 className="text-lg font-semibold text-ink">Add a provider profile</h2>
         {loading && adapters.length === 0 ? (
           <p className="mt-2 text-sm text-muted">Loading adapters...</p>
         ) : (
@@ -421,7 +421,7 @@ export function AiProvidersPage() {
             )}
 
             <div className="sm:col-span-2">
-              <label className="flex items-center gap-2 text-sm text-slate-200">
+              <label className="flex items-center gap-2 text-sm text-ink">
                 <input
                   type="checkbox"
                   checked={isDefault}
@@ -441,7 +441,7 @@ export function AiProvidersPage() {
       </section>
 
       <section aria-label="Saved provider profiles" className="space-y-4">
-        <h2 className="text-lg font-semibold text-white">Saved profiles</h2>
+        <h2 className="text-lg font-semibold text-ink">Saved profiles</h2>
         {listError && (
           <div className="alert-error" role="alert">
             {listError}
@@ -464,24 +464,24 @@ export function AiProvidersPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="truncate text-base font-semibold text-white">{profile.label}</h3>
+                        <h3 className="truncate text-base font-semibold text-ink">{profile.label}</h3>
                         <span className="badge">{profile.adapter}</span>
                         {profile.is_default && <span className="badge border-primary/50 text-violet-200">Default</span>}
                         {profile.owner_scope === 'deployment' && (
-                          <span className="badge border-amber-500/40 text-amber-200">Deployment - read-only</span>
+                          <span className="badge border-warn/40 text-warn">Deployment - read-only</span>
                         )}
                       </div>
                       <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                         {profile.chat_model && (
                           <div className="flex gap-2">
                             <dt className="text-muted">Chat model:</dt>
-                            <dd className="truncate font-mono text-slate-200">{profile.chat_model}</dd>
+                            <dd className="truncate font-mono text-ink">{profile.chat_model}</dd>
                           </div>
                         )}
                         {profile.embedding_model && (
                           <div className="flex gap-2">
                             <dt className="text-muted">Embedding model:</dt>
-                            <dd className="truncate font-mono text-slate-200">
+                            <dd className="truncate font-mono text-ink">
                               {profile.embedding_model}
                               {profile.embedding_dim ? ` (${profile.embedding_dim} dims)` : ''}
                             </dd>
@@ -490,12 +490,12 @@ export function AiProvidersPage() {
                         {profile.base_url && (
                           <div className="flex gap-2 sm:col-span-2">
                             <dt className="text-muted">Base URL:</dt>
-                            <dd className="truncate font-mono text-slate-300">{profile.base_url}</dd>
+                            <dd className="truncate font-mono text-muted">{profile.base_url}</dd>
                           </div>
                         )}
                         <div className="flex gap-2">
                           <dt className="text-muted">Key:</dt>
-                          <dd className="text-slate-200">
+                          <dd className="text-ink">
                             {profile.has_key ? `ending ${profile.key_last4 ?? '****'}` : 'No API key saved'}
                           </dd>
                         </div>

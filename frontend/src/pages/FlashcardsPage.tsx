@@ -263,7 +263,7 @@ export function FlashcardsPage() {
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white">Flashcards</h1>
+          <h1 className="text-2xl font-bold text-ink">Flashcards</h1>
           <p className="mt-1 text-sm text-muted">
             Review cards with SM-2 spacing. Cards you find hard come back sooner.
           </p>
@@ -294,12 +294,12 @@ export function FlashcardsPage() {
       {reviewing && currentCard && (
         <section className="card space-y-4" aria-label="Review session">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-white">
+            <h2 className="text-lg font-semibold text-ink">
               Card {reviewIndex + 1} of {queue.length}
             </h2>
             <span className="badge">{currentCard.deck_title}</span>
           </div>
-          <p className="whitespace-pre-wrap text-base leading-relaxed text-slate-100">{currentCard.front}</p>
+          <p className="whitespace-pre-wrap text-base leading-relaxed text-ink">{currentCard.front}</p>
           {currentCard.filename && currentCard.page ? (
             <p className="text-xs text-muted">
               {currentCard.filename}, page {currentCard.page}
@@ -308,11 +308,11 @@ export function FlashcardsPage() {
 
           {revealed ? (
             <div className="space-y-3">
-              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-200">Answer</p>
-                <p className="mt-1 text-base font-semibold text-white">{currentCard.back}</p>
+              <div className="rounded-xl border border-ok/40 bg-ok/10 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ok">Answer</p>
+                <p className="mt-1 text-base font-semibold text-ink">{currentCard.back}</p>
                 {currentCard.snippet && (
-                  <p className="mt-2 text-xs text-slate-300">{currentCard.snippet}</p>
+                  <p className="mt-2 text-xs text-muted">{currentCard.snippet}</p>
                 )}
               </div>
               <p className="text-xs text-muted">How well did you remember?</p>
@@ -340,7 +340,7 @@ export function FlashcardsPage() {
       )}
 
       <section className="card" aria-label="Generate flashcards">
-        <h2 className="text-lg font-semibold text-white">Generate a deck</h2>
+        <h2 className="text-lg font-semibold text-ink">Generate a deck</h2>
         <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={generateDeck} noValidate>
           {generateError && (
             <div className="alert-error sm:col-span-2" role="alert">
@@ -392,7 +392,7 @@ export function FlashcardsPage() {
               <ul className="grid gap-2 sm:grid-cols-2">
                 {documents.map((document) => (
                   <li key={document.id}>
-                    <label className="flex items-center gap-2 text-sm text-slate-200">
+                    <label className="flex items-center gap-2 text-sm text-ink">
                       <input
                         type="checkbox"
                         checked={documentIds.includes(document.id)}
@@ -441,7 +441,7 @@ export function FlashcardsPage() {
         <section className="card space-y-4" aria-label="Deck cards">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-white">{currentDeck.title}</h2>
+              <h2 className="text-lg font-semibold text-ink">{currentDeck.title}</h2>
               <p className="text-xs text-muted">
                 {currentDeck.cards_total} cards, {currentDeck.due_count} due now.
               </p>
@@ -459,11 +459,11 @@ export function FlashcardsPage() {
 
           <ul className="space-y-2">
             {currentDeck.cards.map((card) => (
-              <li key={card.id} className="rounded-xl border border-white/10 bg-surface p-3" aria-label={card.front}>
+              <li key={card.id} className="rounded-xl border border-line bg-surface p-3" aria-label={card.front}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-sm text-slate-100">{card.front}</p>
-                    <p className="mt-1 text-sm font-semibold text-emerald-200">{card.back}</p>
+                    <p className="text-sm text-ink">{card.front}</p>
+                    <p className="mt-1 text-sm font-semibold text-ok">{card.back}</p>
                     <p className="mt-1 text-xs text-muted">
                       {card.filename ? `${card.filename}, page ${card.page} - ` : ''}
                       next review in {card.interval_days} day{card.interval_days === 1 ? '' : 's'}
@@ -522,7 +522,7 @@ export function FlashcardsPage() {
       )}
 
       <section className="space-y-4" aria-label="Saved decks">
-        <h2 className="text-lg font-semibold text-white">Your decks</h2>
+        <h2 className="text-lg font-semibold text-ink">Your decks</h2>
         {loading ? (
           <p className="text-sm text-muted">Loading decks...</p>
         ) : decks.length === 0 ? (
@@ -535,7 +535,7 @@ export function FlashcardsPage() {
               <li key={deck.id} className="card" aria-label={deck.title}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate text-base font-semibold text-white">{deck.title}</h3>
+                    <h3 className="truncate text-base font-semibold text-ink">{deck.title}</h3>
                     <p className="mt-1 text-xs text-muted">
                       {deck.cards_total} cards - {deck.due_count} due now
                     </p>
@@ -567,7 +567,7 @@ export function FlashcardsPage() {
       </section>
 
       <section className="space-y-3" aria-label="Review history">
-        <h2 className="text-lg font-semibold text-white">Review history</h2>
+        <h2 className="text-lg font-semibold text-ink">Review history</h2>
         {history.length === 0 ? (
           <div className="card">
             <p className="text-sm text-muted">No reviews yet. Start a review session above.</p>
@@ -577,10 +577,10 @@ export function FlashcardsPage() {
             {history.map((review) => (
               <li key={review.id} className="card py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-sm text-slate-200">{review.front}</p>
+                  <p className="min-w-0 truncate text-sm text-ink">{review.front}</p>
                   <span
                     className={`badge ${
-                      review.rating < 3 ? 'border-rose-500/40 text-rose-200' : 'border-emerald-500/40 text-emerald-200'
+                      review.rating < 3 ? 'border-err/40 text-err' : 'border-ok/40 text-ok'
                     }`}
                   >
                     {ratingLabel(review.rating)}

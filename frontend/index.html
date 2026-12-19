@@ -1,10 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="StudyPilot AI: study with your own documents and AI providers you choose." />
+    <meta name="theme-color" content="#080B14" />
     <title>StudyPilot AI</title>
+    <script>
+      // Apply the saved theme before the first paint to avoid a flash.
+      try {
+        var choice = localStorage.getItem('studypilot_theme') || 'system'
+        var light =
+          choice === 'light' ||
+          (choice === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)
+        document.documentElement.dataset.theme = light ? 'light' : 'dark'
+      } catch (error) {}
+    </script>
   </head>
   <body class="bg-bg text-ink antialiased">
     <div id="root"></div>

@@ -203,7 +203,10 @@ Screens: dashboard, AI providers, subjects, documents (upload and processing
 status, rename, delete, reprocess, extractive summary), chat, quizzes and
 flashcards. The dashboard shows the quiz average, cards due today and weak
 topics from `/api/v1/mastery`. Flashcards include the review queue, SM-2
-ratings, deck generation, manual cards and review history. Chat
+ratings, deck generation, manual cards and review history. The shell has a
+sticky sidebar, a `Ctrl+K` command palette, a notification centre (due cards
+and weak topics), skeleton loading on the dashboard, and dark, light and system
+themes from CSS design tokens. Chat
 reads the SSE stream from `POST /api/v1/conversations/{id}/messages` with
 `fetch` and shows the server citations. The small SSE parser is in
 `src/lib/sse.ts` and has its own tests. The quiz page builds a quiz from the

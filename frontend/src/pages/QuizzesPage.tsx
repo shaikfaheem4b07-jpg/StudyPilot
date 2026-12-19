@@ -24,28 +24,28 @@ function QuestionCard({
   return (
     <article className="card" aria-label={`Question ${question.ordinal + 1}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="text-sm font-semibold text-white">Question {question.ordinal + 1}</h3>
+        <h3 className="text-sm font-semibold text-ink">Question {question.ordinal + 1}</h3>
         <span className="text-xs text-muted">
           {question.filename} - page {question.page}
         </span>
       </div>
-      <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-100">{question.prompt}</p>
+      <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink">{question.prompt}</p>
       <fieldset className="mt-3 space-y-2">
         <legend className="sr-only">Choose one answer</legend>
         {question.options.map((option, index) => {
           const isCorrect = result?.correct_index === index
           const isWrongPick = result !== undefined && result.selected_index === index && !result.is_correct
           const tone = isCorrect
-            ? 'border-emerald-500/50 bg-emerald-500/10'
+            ? 'border-ok/50 bg-ok/10'
             : isWrongPick
-              ? 'border-rose-500/50 bg-rose-500/10'
+              ? 'border-err/50 bg-err/10'
               : selected === index
                 ? 'border-primary/60 bg-primary/10'
-                : 'border-white/10'
+                : 'border-line'
           return (
             <label
               key={option}
-              className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm text-slate-200 ${tone}`}
+              className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm text-ink ${tone}`}
             >
               <input
                 type="radio"
@@ -55,15 +55,15 @@ function QuestionCard({
                 onChange={() => onSelect(index)}
               />
               <span>{option}</span>
-              {isCorrect && <span className="ml-auto text-xs text-emerald-200">Correct</span>}
-              {isWrongPick && <span className="ml-auto text-xs text-rose-200">Your pick</span>}
+              {isCorrect && <span className="ml-auto text-xs text-ok">Correct</span>}
+              {isWrongPick && <span className="ml-auto text-xs text-err">Your pick</span>}
             </label>
           )
         })}
       </fieldset>
       {result ? (
-        <div className="mt-3 rounded-xl bg-surface p-3 text-xs text-slate-300">
-          <p className={result.is_correct ? 'text-emerald-200' : 'text-rose-200'}>
+        <div className="mt-3 rounded-xl bg-surface p-3 text-xs text-muted">
+          <p className={result.is_correct ? 'text-ok' : 'text-err'}>
             {result.is_correct ? 'Correct.' : `Not correct. The answer is "${result.options[result.correct_index]}".`}
           </p>
           <p className="mt-1">{result.explanation}</p>
@@ -74,7 +74,7 @@ function QuestionCard({
       ) : answered ? (
         <p className="mt-2 text-xs text-muted">Answer saved. Submit the quiz to see the result.</p>
       ) : (
-        <p className="mt-2 text-xs text-amber-200" role="status">
+        <p className="mt-2 text-xs text-warn" role="status">
           Choose an answer for this question.
         </p>
       )}
@@ -250,7 +250,7 @@ export function QuizzesPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-2xl font-bold text-white">Quizzes</h1>
+        <h1 className="text-2xl font-bold text-ink">Quizzes</h1>
         <p className="mt-1 text-sm text-muted">
           Build fill-the-blank questions from your own documents. Each question keeps its file and page.
         </p>
@@ -263,7 +263,7 @@ export function QuizzesPage() {
       )}
 
       <section className="card" aria-label="Generate quiz">
-        <h2 className="text-lg font-semibold text-white">Generate a quiz</h2>
+        <h2 className="text-lg font-semibold text-ink">Generate a quiz</h2>
         <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={generate} noValidate>
           {generateError && (
             <div className="alert-error sm:col-span-2" role="alert">
@@ -315,7 +315,7 @@ export function QuizzesPage() {
               <ul className="grid gap-2 sm:grid-cols-2">
                 {documents.map((document) => (
                   <li key={document.id}>
-                    <label className="flex items-center gap-2 text-sm text-slate-200">
+                    <label className="flex items-center gap-2 text-sm text-ink">
                       <input
                         type="checkbox"
                         checked={documentIds.includes(document.id)}
@@ -364,7 +364,7 @@ export function QuizzesPage() {
         <section className="space-y-4" aria-label="Take quiz">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold text-white">{current.title}</h2>
+              <h2 className="text-xl font-bold text-ink">{current.title}</h2>
               <p className="text-xs text-muted">
                 {current.question_count} questions, {current.mode} mode. Answered {answeredCount} of{' '}
                 {current.questions.length}.
@@ -382,7 +382,7 @@ export function QuizzesPage() {
 
           {result && (
             <div className="card" role="status" aria-label="Quiz score">
-              <p className="text-2xl font-bold text-white">
+              <p className="text-2xl font-bold text-ink">
                 {result.score_correct} / {result.score_total} correct ({result.percent}%)
               </p>
               <p className="mt-1 text-sm text-muted">
@@ -423,7 +423,7 @@ export function QuizzesPage() {
       )}
 
       <section aria-label="Saved quizzes" className="space-y-4">
-        <h2 className="text-lg font-semibold text-white">Saved quizzes</h2>
+        <h2 className="text-lg font-semibold text-ink">Saved quizzes</h2>
         {loading ? (
           <p className="text-sm text-muted">Loading quizzes...</p>
         ) : quizzes.length === 0 ? (
@@ -436,7 +436,7 @@ export function QuizzesPage() {
               <li key={quiz.id} className="card" aria-label={quiz.title}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate text-base font-semibold text-white">{quiz.title}</h3>
+                    <h3 className="truncate text-base font-semibold text-ink">{quiz.title}</h3>
                     <p className="mt-1 text-xs text-muted">
                       {quiz.question_count} questions - {quiz.stats.attempts} attempt
                       {quiz.stats.attempts === 1 ? '' : 's'}

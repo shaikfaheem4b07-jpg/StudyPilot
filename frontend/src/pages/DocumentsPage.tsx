@@ -22,10 +22,10 @@ function formatBytes(bytes: number): string {
 function StatusBadge({ status }: { status: string }) {
   const tone =
     status === 'ready'
-      ? 'border-emerald-500/40 text-emerald-200'
+      ? 'border-ok/40 text-ok'
       : status === 'failed'
-        ? 'border-rose-500/40 text-rose-200'
-        : 'border-amber-500/40 text-amber-200'
+        ? 'border-err/40 text-err'
+        : 'border-warn/40 text-warn'
   return <span className={`badge ${tone}`}>{status}</span>
 }
 
@@ -181,7 +181,7 @@ export function DocumentsPage() {
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white">Documents</h1>
+          <h1 className="text-2xl font-bold text-ink">Documents</h1>
           <p className="mt-1 text-sm text-muted">
             Upload PDFs, wait for processing, then ask questions in{' '}
             <Link to="/chat" className="font-medium text-cyan hover:underline">
@@ -199,7 +199,7 @@ export function DocumentsPage() {
       )}
 
       <section className="card" aria-label="Upload document">
-        <h2 className="text-lg font-semibold text-white">Upload a PDF</h2>
+        <h2 className="text-lg font-semibold text-ink">Upload a PDF</h2>
         <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={handleUpload} noValidate>
           {uploadError && (
             <div className="alert-error sm:col-span-2" role="alert">
@@ -263,7 +263,7 @@ export function DocumentsPage() {
         <section className="card" aria-label="Document summary">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="text-lg font-semibold text-white">Summary: {summary.filename}</h2>
+              <h2 className="text-lg font-semibold text-ink">Summary: {summary.filename}</h2>
               <p className="mt-1 text-xs text-muted">{summary.note}</p>
             </div>
             <button type="button" className="btn-secondary btn-small" onClick={() => setSummary(null)}>
@@ -273,7 +273,7 @@ export function DocumentsPage() {
           {summary.sentences.length === 0 ? (
             <p className="mt-3 text-sm text-muted">No summary sentences could be extracted.</p>
           ) : (
-            <ol className="mt-3 space-y-2 text-sm text-slate-200">
+            <ol className="mt-3 space-y-2 text-sm text-ink">
               {summary.sentences.map((sentence) => (
                 <li key={sentence.marker} className="flex gap-2">
                   <span className="badge font-mono text-violet-200">{sentence.marker}</span>
@@ -288,7 +288,7 @@ export function DocumentsPage() {
       )}
 
       <section aria-label="Your documents" className="space-y-4">
-        <h2 className="text-lg font-semibold text-white">Your documents</h2>
+        <h2 className="text-lg font-semibold text-ink">Your documents</h2>
         {rowError && (
           <div className="alert-error" role="alert">
             {rowError}
@@ -307,7 +307,7 @@ export function DocumentsPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-base font-semibold text-white">{document.filename}</h3>
+                      <h3 className="truncate text-base font-semibold text-ink">{document.filename}</h3>
                       <StatusBadge status={document.status} />
                     </div>
                     <p className="mt-1 text-xs text-muted">

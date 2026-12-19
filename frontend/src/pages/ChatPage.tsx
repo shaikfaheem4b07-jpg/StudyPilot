@@ -40,7 +40,7 @@ function MessageBubble({ message }: { message: ChatMessage }) {
   return (
     <article
       className={`rounded-2xl border p-4 ${
-        isUser ? 'border-primary/30 bg-primary/10' : 'border-white/10 bg-card'
+        isUser ? 'border-primary/30 bg-primary/10' : 'border-line bg-card'
       }`}
       aria-label={isUser ? 'Your message' : 'Assistant answer'}
     >
@@ -49,16 +49,16 @@ function MessageBubble({ message }: { message: ChatMessage }) {
         {!isUser && message.provider ? ` - ${message.provider}` : ''}
         {!isUser && message.model ? ` (${message.model})` : ''}
       </p>
-      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-100">
+      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">
         {message.content || (isUser ? '' : 'The answer is empty.')}
       </p>
       {isExtractive && (
-        <p className="mt-2 text-xs text-amber-200">
+        <p className="mt-2 text-xs text-warn">
           Extractive mode: no AI provider is configured, so this answer quotes sentences from your documents.
         </p>
       )}
       {message.flags.length > 0 && (
-        <ul className="mt-2 space-y-1 text-xs text-amber-200">
+        <ul className="mt-2 space-y-1 text-xs text-warn">
           {message.flags.map((flag) => (
             <li key={flag}>{flagText(flag)}</li>
           ))}
@@ -329,7 +329,7 @@ export function ChatPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white">Chat</h1>
+          <h1 className="text-2xl font-bold text-ink">Chat</h1>
           <p className="mt-1 text-sm text-muted">
             Ask questions about your documents. Answers use only your selected sources and show citations.
           </p>
@@ -347,7 +347,7 @@ export function ChatPage() {
 
       {newOpen && (
         <section className="card" aria-label="New conversation">
-          <h2 className="text-lg font-semibold text-white">New chat</h2>
+          <h2 className="text-lg font-semibold text-ink">New chat</h2>
           <form className="mt-3 space-y-4" onSubmit={createChat}>
             <div>
               <label className="label" htmlFor="chat-title">
@@ -373,7 +373,7 @@ export function ChatPage() {
                 <ul className="space-y-2">
                   {readyDocuments.map((document) => (
                     <li key={document.id}>
-                      <label className="flex items-center gap-2 text-sm text-slate-200">
+                      <label className="flex items-center gap-2 text-sm text-ink">
                         <input
                           type="checkbox"
                           checked={newDocIds.includes(document.id)}
@@ -408,8 +408,8 @@ export function ChatPage() {
                     type="button"
                     className={`w-full truncate rounded-lg px-2 py-1.5 text-left text-sm ${
                       current?.id === conversation.id
-                        ? 'bg-primary/20 text-white'
-                        : 'text-slate-300 hover:bg-white/5'
+                        ? 'bg-primary/20 text-ink'
+                        : 'text-muted hover:bg-hover'
                     }`}
                     aria-label={`Open ${conversation.title}`}
                     onClick={() => void openConversation(conversation.id)}
@@ -431,7 +431,7 @@ export function ChatPage() {
             <>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="truncate text-lg font-semibold text-white">{current.title}</h2>
+                  <h2 className="truncate text-lg font-semibold text-ink">{current.title}</h2>
                   <p className="text-xs text-muted">
                     {current.document_ids.length === 0
                       ? 'No documents linked.'
@@ -463,7 +463,7 @@ export function ChatPage() {
                       <ul className="space-y-2">
                         {readyDocuments.map((document) => (
                           <li key={document.id}>
-                            <label className="flex items-center gap-2 text-sm text-slate-200">
+                            <label className="flex items-center gap-2 text-sm text-ink">
                               <input
                                 type="checkbox"
                                 checked={docIds.includes(document.id)}

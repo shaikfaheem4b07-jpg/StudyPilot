@@ -2,6 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design tokens from the brief. The dark theme is the default; light values
+   keep the same components readable. Each token holds "R G B" channels so
+   Tailwind can apply opacity modifiers. */
+:root,
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: 8 11 20;
+  --surface: 16 21 37;
+  --card: 21 28 46;
+  --line: 51 65 85;
+  --hover: 30 41 59;
+  --primary: 139 92 246;
+  --accent: 59 130 246;
+  --cyan: 34 211 238;
+  --ink: 248 250 252;
+  --muted: 148 163 184;
+  --err: 251 113 133;
+  --ok: 52 211 153;
+  --warn: 251 191 36;
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+  --bg: 244 246 251;
+  --surface: 255 255 255;
+  --card: 255 255 255;
+  --line: 203 213 225;
+  --hover: 226 232 240;
+  --primary: 124 58 237;
+  --accent: 37 99 235;
+  --cyan: 14 116 144;
+  --ink: 15 23 42;
+  --muted: 71 85 105;
+  --err: 190 18 60;
+  --ok: 4 120 87;
+  --warn: 146 64 14;
+}
+
 @layer base {
   html,
   body,
@@ -9,47 +47,74 @@
     min-height: 100%;
   }
   body {
-    background-color: #080b14;
-    color: #f8fafc;
+    background-color: rgb(var(--bg));
+    color: rgb(var(--ink));
   }
   :focus-visible {
-    outline: 2px solid #22d3ee;
+    outline: 2px solid rgb(var(--cyan));
     outline-offset: 2px;
   }
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-white/10 bg-card p-5 shadow-lg shadow-black/20;
+    @apply rounded-2xl border border-line bg-card p-5 shadow-lg shadow-black/10;
   }
   .label {
-    @apply mb-1 block text-sm font-medium text-slate-200;
+    @apply mb-1 block text-sm font-medium text-ink;
   }
   .input {
-    @apply w-full rounded-xl border border-white/10 bg-surface px-3 py-2 text-sm text-ink placeholder-slate-500 focus:border-primary focus:outline-none;
+    @apply w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-primary text-white hover:bg-violet-500;
+    @apply btn bg-primary text-white hover:opacity-90;
+  }
+  /* White text on the bright brand violet is below 4.5:1 on the dark theme.
+     The deeper violet keeps the brand colour and passes AA. */
+  html[data-theme='dark'] .btn-primary {
+    background-color: rgb(124 58 237);
   }
   .btn-secondary {
-    @apply btn border border-white/10 bg-surface text-slate-200 hover:bg-white/10;
+    @apply btn border border-line bg-surface text-ink hover:bg-hover;
+  }
+  .btn-ghost {
+    @apply btn text-muted hover:bg-hover hover:text-ink;
   }
   .btn-danger {
-    @apply btn border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20;
+    @apply btn border border-err/40 bg-err/10 text-err hover:bg-err/20;
   }
   .btn-small {
     @apply rounded-lg px-2.5 py-1.5 text-xs;
   }
   .alert-error {
-    @apply rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200;
+    @apply rounded-xl border border-err/40 bg-err/10 px-3 py-2 text-sm text-err;
   }
   .alert-success {
-    @apply rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200;
+    @apply rounded-xl border border-ok/40 bg-ok/10 px-3 py-2 text-sm text-ok;
   }
   .badge {
-    @apply inline-flex items-center rounded-full border border-white/10 bg-surface px-2 py-0.5 text-[11px] font-medium text-slate-300;
+    @apply inline-flex items-center rounded-full border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-muted;
+  }
+  .skeleton {
+    @apply rounded-md bg-hover;
+    background-image: linear-gradient(
+      90deg,
+      rgb(var(--hover)) 0%,
+      rgb(var(--line) / 0.55) 40%,
+      rgb(var(--hover)) 80%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+    }
+  }
+  .kbd {
+    @apply inline-flex items-center rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[11px] text-muted;
   }
 }

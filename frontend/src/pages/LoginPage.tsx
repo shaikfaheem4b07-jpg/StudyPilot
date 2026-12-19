@@ -37,7 +37,7 @@ export function LoginPage() {
           <p className="mt-1 text-sm text-muted">Sign in to use your documents and AI providers.</p>
         </div>
         <form className="card space-y-4" onSubmit={handleSubmit} noValidate>
-          <h1 className="text-xl font-bold text-white">Sign in</h1>
+          <h1 className="text-xl font-bold text-ink">Sign in</h1>
           {error && (
             <div className="alert-error" role="alert">
               {error}

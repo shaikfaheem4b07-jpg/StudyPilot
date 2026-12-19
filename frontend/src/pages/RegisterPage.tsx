@@ -45,7 +45,7 @@ export function RegisterPage() {
           <p className="mt-1 text-sm text-muted">Create your free account.</p>
         </div>
         <form className="card space-y-4" onSubmit={handleSubmit} noValidate>
-          <h1 className="text-xl font-bold text-white">Create account</h1>
+          <h1 className="text-xl font-bold text-ink">Create account</h1>
           {error && (
             <div className="alert-error" role="alert">
               {error}

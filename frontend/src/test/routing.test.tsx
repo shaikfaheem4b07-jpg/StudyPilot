@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from '../App'
 import { AuthProvider } from '../auth/AuthContext'
 import { api, ApiError } from '../lib/api'
+import { ThemeProvider } from '../theme/ThemeProvider'
 import type { User } from '../lib/types'
 
 const USER: User = {
@@ -17,9 +18,11 @@ const USER: User = {
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </ThemeProvider>
     </MemoryRouter>,
   )
 }

@@ -103,7 +103,7 @@ export function SubjectsPage() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-2xl font-bold text-white">Subjects</h1>
+        <h1 className="text-2xl font-bold text-ink">Subjects</h1>
         <p className="mt-1 text-sm text-muted">
           Group your documents by course or topic. Every subject is private to your account.
         </p>
@@ -116,7 +116,7 @@ export function SubjectsPage() {
       )}
 
       <section className="card" aria-label="Add subject">
-        <h2 className="text-lg font-semibold text-white">Add a subject</h2>
+        <h2 className="text-lg font-semibold text-ink">Add a subject</h2>
         <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={handleCreate} noValidate>
           {formError && (
             <div className="alert-error sm:col-span-2" role="alert">
@@ -158,7 +158,7 @@ export function SubjectsPage() {
       </section>
 
       <section aria-label="Saved subjects" className="space-y-4">
-        <h2 className="text-lg font-semibold text-white">Your subjects</h2>
+        <h2 className="text-lg font-semibold text-ink">Your subjects</h2>
         {loading ? (
           <p className="text-sm text-muted">Loading subjects...</p>
         ) : subjects.length === 0 ? (
@@ -209,9 +209,9 @@ export function SubjectsPage() {
                 ) : (
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className="truncate text-base font-semibold text-white">{subject.name}</h3>
+                      <h3 className="truncate text-base font-semibold text-ink">{subject.name}</h3>
                       {subject.description && (
-                        <p className="mt-1 text-sm text-slate-300">{subject.description}</p>
+                        <p className="mt-1 text-sm text-muted">{subject.description}</p>
                       )}
                       <p className="mt-1 text-xs text-muted">
                         Created {new Date(subject.created_at).toLocaleDateString()}

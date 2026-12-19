@@ -1,8 +1,35 @@
 # FEATURE_STATUS.md: StudyPilot AI
 
-Status as of 19 December 2026, after the master brief's Phase 6. The new React frontend was checked in a browser against a running backend with a local mock provider; no live vendor API was called.
+Status as of 19 December 2026, after the master brief's Phase 7. The new React frontend was checked in a browser against a running backend with a local mock provider; no live vendor API was called.
 
 **How to read this:** "Verified" means a test in this repository passes and was run for this status. "Implemented" means code exists but was not verified by this run. Earlier statements in this file (before Phase 1) said no backend or tests existed. That was true then. The backend was built from scratch in Phase 1 because the brief's "existing" backend was not in the repository or on any remote branch (user chose "Build the backend from scratch").
+
+## Phase 7 test evidence (ran 19 December 2026)
+
+| Check | Command | Result |
+|---|---|---|
+| Frontend unit/component tests | `npm test` (in `frontend/`) | 69 passed in 12 files |
+| Typecheck + production build | `npm run build` (in `frontend/`) | passed |
+| Browser: command palette | Vite dev server and running backend, existing account | `Ctrl+K` opened the palette with focus in the search box, `flash` + `Enter` went to `/flashcards`, `Escape` closed it, a search with no match showed `No commands match that search.` |
+| Browser: notifications | Same setup | The bell showed a count and the panel listed only real data: `Biology mastery is 50% - Below 60%` |
+| Browser: light/dark | Same setup, toggled from the header and from the palette | The document theme and colours changed; the choice stayed after a reload (`studypilot_theme=dark`) |
+| Browser: skeletons | Delayed `GET /api/v1/quizzes` by 2.5 s | 23 skeleton blocks and the `Loading dashboard` status showed before the data |
+| Browser: contrast | Measured computed colours in both themes | Body text 16.5:1 (light) / 18.8:1 (dark); muted text on cards 7.6:1 / 6.6:1; primary button 5.7:1 / 5.7:1 |
+| Browser: mobile | 390 px viewport | No horizontal scroll (scroll width equalled client width); the palette fit in the viewport |
+| Secret in browser | `localStorage` keys | only `studypilot_theme` |
+
+### Phase 7 features
+
+| Feature | Status | Notes |
+|---|---|---|
+| Design tokens | Verified | CSS variables for background, surface, card, line, ink, muted, primary, accent, cyan and status tones; Tailwind classes read them |
+| Light/dark/system themes | Verified | Saved in `studypilot_theme`; a small inline script applies the choice before first paint; the system setting is followed while the choice is `system` |
+| Command palette | Verified | `Ctrl+K` or `Cmd+K`; filters pages and theme commands; arrow keys, `Enter` and `Escape` work |
+| Notifications | Verified | Built only from due cards and weak topics that the API returns; says so when there are none |
+| Skeletons | Verified | Shimmer placeholders on the dashboard with a polite loading status |
+| Sidebar shell | Verified | Sticky sidebar with active route marker, top bar, user block and sign out |
+| Notification history and read state | Missing | The panel has no stored events, so it shows the current state only |
+| Empty/error states everywhere | Partial | Existing page-level errors stay; no shared empty-state component |
 
 ## Phase 6 test evidence (ran 19 December 2026)
 
@@ -203,6 +230,10 @@ Test runner output: `66 passed` in each of the three runs (log: `/tmp/studypilot
 | Quizzes (generate, take, score, history) | Verified | Browser-tested; extractive generation from ready documents; attempts saved |
 | Flashcards with SM-2 reviews | Verified | Browser-tested; deck generation, review queue, history and weak topics |
 | Mastery per subject | Verified | Combines quiz answers and reviews; shown on the dashboard |
+| Design tokens and light/dark themes | Verified | Tokens in CSS variables; choice saved in the browser |
+| Command palette | Verified | `Ctrl+K`; filters navigation and theme commands |
+| Notifications | Verified | Shows due cards and weak topics from the API |
+| Skeleton loading | Verified | Dashboard placeholders during the first load |
 | Accessibility | Partial | Labels and landmarks exist; no full audit |
 
 ### Legacy prototype (`index.html`)
@@ -233,6 +264,6 @@ Test runner output: `66 passed` in each of the three runs (log: `/tmp/studypilot
 
 ## D. Next actions
 
-1. Phase 7: the premium shell and design system (tokens, command palette, notifications, skeletons, light/dark) from the roadmap.
+1. Phase 8: exam predictor, mind maps and formula solver (each needs its own evidence and limits).
 2. Verify adapters against at least one live provider key when available (mock transport is not a live check). Move rate limits/breaker to a shared store before running several API workers.
 3. Report numbers (`96.8%`, `3.2%`, `0.94 s`) are still unmeasured. Relabel them as targets now, and replace them with real evaluation output in Phase 8.
