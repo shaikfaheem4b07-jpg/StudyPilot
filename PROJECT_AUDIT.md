@@ -91,9 +91,12 @@ against uvicorn + SQLite + a local mock OpenAI-compatible provider completed
 register, sign out, protected redirect, sign in, and add/default/test/models on
 a profile, with empty browser storage. No live vendor API was called.
 
-### Still not done after Phase 3
+### After Phase 4 and Phase 5
 
-- No chat, document upload, subject, quiz or citation screens yet (Phase 4).
+- Chat (streamed answers and citations), document upload, subject screens,
+  quizzes with saved scores and real quiz stats on the dashboard are now in
+  the new frontend and were checked in a browser against a local mock provider.
+- Flashcards and spaced repetition are not built (Phase 6).
 - Report/poster numbers remain unmeasured and hard-coded.
 - The new frontend's provider test used a local mock provider, not a live vendor API.
 

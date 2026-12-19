@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { api, ApiError, fetchReady } from '../lib/api'
-import type { AiProfile, ReadyStatus, User } from '../lib/types'
+import type { AiProfile, Quiz, ReadyStatus, User } from '../lib/types'
 
 export function DashboardPage() {
   const { user, refresh } = useAuth()
   const [profiles, setProfiles] = useState<AiProfile[]>([])
+  const [quizzes, setQuizzes] = useState<Quiz[]>([])
   const [ready, setReady] = useState<ReadyStatus | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [displayName, setDisplayName] = useState(user?.display_name ?? '')
@@ -17,9 +18,14 @@ export function DashboardPage() {
   const load = useCallback(async () => {
     setLoadError(null)
     try {
-      const [list, status] = await Promise.all([api.listProfiles(), fetchReady()])
+      const [list, status, quizList] = await Promise.all([
+        api.listProfiles(),
+        fetchReady(),
+        api.listQuizzes(),
+      ])
       setProfiles(list.items)
       setReady(status)
+      setQuizzes(quizList.items)
     } catch (err) {
       setLoadError(err instanceof ApiError ? err.message : 'Could not load your dashboard.')
     }
@@ -52,6 +58,11 @@ export function DashboardPage() {
 
   const hasChatDefault = profiles.some((p) => p.is_default && p.owner_scope === 'user' && p.chat_model)
   const hasAnyProvider = profiles.some((p) => p.chat_model)
+  const attemptTotal = quizzes.reduce((total, quiz) => total + quiz.stats.attempts, 0)
+  const scored = quizzes
+    .map((quiz) => quiz.stats.best_percent)
+    .filter((value): value is number => value !== null)
+  const quizAverage = scored.length > 0 ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null
 
   return (
     <div className="space-y-6">
@@ -69,7 +80,7 @@ export function DashboardPage() {
         </div>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-3" aria-label="Account summary">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Account summary">
         <div className="card">
           <p className="text-xs uppercase tracking-wide text-muted">Account</p>
           <p className="mt-2 truncate text-sm font-semibold text-white">{user?.email}</p>
@@ -83,6 +94,18 @@ export function DashboardPage() {
           <Link to="/ai-providers" className="mt-1 inline-block text-xs font-medium text-cyan hover:underline">
             Manage AI providers
           </Link>
+        </div>
+        <div className="card">
+          <p className="text-xs uppercase tracking-wide text-muted">Quiz average</p>
+          <p className="mt-2 text-2xl font-bold text-white">
+            {quizAverage !== null ? `${quizAverage}%` : '-'}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            Best score per quiz; {attemptTotal} attempt{attemptTotal === 1 ? '' : 's'} saved.{' '}
+            <Link to="/quizzes" className="font-medium text-cyan hover:underline">
+              Open quizzes
+            </Link>
+          </p>
         </div>
         <div className="card">
           <p className="text-xs uppercase tracking-wide text-muted">Chat mode</p>

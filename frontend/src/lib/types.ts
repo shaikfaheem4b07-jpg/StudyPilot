@@ -237,6 +237,66 @@ export interface ChatStreamError {
   flags: string[]
 }
 
+export interface QuizStats {
+  attempts: number
+  best_percent: number | null
+  last_percent: number | null
+}
+
+export interface QuizQuestion {
+  id: string
+  ordinal: number
+  prompt: string
+  options: string[]
+  filename: string
+  page: number
+}
+
+export interface Quiz {
+  id: string
+  title: string
+  mode: string
+  subject_id: string | null
+  document_ids: string[]
+  question_count: number
+  created_at: string
+  stats: QuizStats
+}
+
+export interface QuizDetail extends Quiz {
+  questions: QuizQuestion[]
+}
+
+export interface QuizList {
+  items: Quiz[]
+  total: number
+}
+
+export interface QuizResult {
+  question_id: string
+  ordinal: number
+  prompt: string
+  options: string[]
+  selected_index: number
+  correct_index: number
+  is_correct: boolean
+  explanation: string
+  document_id: string | null
+  filename: string
+  page: number
+  snippet: string
+}
+
+export interface QuizAttempt {
+  id: string
+  quiz_id: string
+  score_correct: number
+  score_total: number
+  percent: number
+  created_at: string
+  results: QuizResult[]
+}
+
 export interface ChatStreamHandlers {
   onMeta?: (meta: ChatStreamMeta) => void
   onToken?: (text: string) => void

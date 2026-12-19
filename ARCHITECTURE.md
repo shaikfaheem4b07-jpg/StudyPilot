@@ -1,6 +1,6 @@
 # ARCHITECTURE.md: StudyPilot AI
 
-## 1. Current architecture (as built, Phase 4)
+## 1. Current architecture (as built, Phase 5)
 
 ```mermaid
 flowchart LR
@@ -13,7 +13,11 @@ flowchart LR
 
 - `frontend/` is the React + TypeScript + Tailwind app: login/register,
   protected routes, dashboard, AI provider settings, subjects, document
-  upload and processing status, and chat with streamed answers and citations.
+  upload and processing status, chat with streamed answers and citations, and
+  quizzes with saved scores.
+- `backend/app/assessment/` builds fill-the-blank quizzes from verbatim
+  document sentences. The answer key stays on the server; attempts and scores
+  are stored in `quiz_attempts` and `quiz_answers`.
 - The backend owns auth, data and provider keys. Keys are encrypted at rest and
   never sent to the browser.
 - `index.html` remains a static demo page with sample answers only. It stores

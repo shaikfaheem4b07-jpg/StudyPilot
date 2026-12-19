@@ -41,6 +41,7 @@ beforeEach(() => {
   vi.spyOn(api, 'register').mockResolvedValue(USER)
   vi.spyOn(api, 'logout').mockResolvedValue(undefined)
   vi.spyOn(api, 'listProfiles').mockResolvedValue({ items: [], total: 0 })
+  vi.spyOn(api, 'listQuizzes').mockResolvedValue({ items: [], total: 0 })
   vi.spyOn(api, 'adapters').mockResolvedValue([])
 })
 

@@ -14,6 +14,9 @@ import type {
   ConversationDetail,
   ConversationList,
   DocumentDetail,
+  QuizAttempt,
+  QuizDetail,
+  QuizList,
   DocumentList,
   PageContent,
   ReadyStatus,
@@ -263,6 +266,32 @@ export const api = {
   ) => request<Conversation>(`/conversations/${idPath(id)}`, { method: 'PATCH', body: jsonBody(input) }),
   deleteConversation: (id: string) =>
     request<void>(`/conversations/${idPath(id)}`, { method: 'DELETE' }),
+
+  // ---- quizzes ----
+  listQuizzes: () => request<QuizList>('/quizzes'),
+  createQuiz: (input: {
+    title?: string | null
+    document_ids?: string[]
+    subject_id?: string | null
+    question_count?: number
+  }) =>
+    request<QuizDetail>('/quizzes', {
+      method: 'POST',
+      body: jsonBody({
+        title: input.title || null,
+        document_ids: input.document_ids ?? [],
+        subject_id: input.subject_id || null,
+        question_count: input.question_count ?? 5,
+      }),
+    }),
+  getQuiz: (id: string) => request<QuizDetail>(`/quizzes/${idPath(id)}`),
+  deleteQuiz: (id: string) => request<void>(`/quizzes/${idPath(id)}`, { method: 'DELETE' }),
+  submitQuizAttempt: (quizId: string, answers: { question_id: string; selected_index: number }[]) =>
+    request<QuizAttempt>(`/quizzes/${idPath(quizId)}/attempts`, {
+      method: 'POST',
+      body: jsonBody({ answers }),
+    }),
+
   streamMessage,
 }
 

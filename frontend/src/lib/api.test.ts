@@ -158,6 +158,29 @@ describe('api client', () => {
     expect(JSON.parse(String(init.body))).toEqual({ content: 'What is it?' })
   })
 
+  it('creates a quiz and submits the answers in question order', async () => {
+    const fetchMock = vi.fn(async () => mockResponse(201, { id: 'q1', questions: [] }))
+    vi.stubGlobal('fetch', fetchMock)
+    await api.createQuiz({ title: 'Week 3', document_ids: ['d1'], question_count: 3 })
+    await api.submitQuizAttempt('q/1', [
+      { question_id: 'qq1', selected_index: 2 },
+      { question_id: 'qq2', selected_index: 0 },
+      { question_id: 'qq3', selected_index: 1 },
+    ])
+    const first = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(first[0]).toBe('/api/v1/quizzes')
+    expect(JSON.parse(String(first[1].body))).toEqual({
+      title: 'Week 3',
+      document_ids: ['d1'],
+      subject_id: null,
+      question_count: 3,
+    })
+    const second = fetchMock.mock.calls[1] as unknown as [string, RequestInit]
+    expect(second[0]).toBe('/api/v1/quizzes/q%2F1/attempts')
+    expect(second[1].method).toBe('POST')
+    expect(JSON.parse(String(second[1].body)).answers).toHaveLength(3)
+  })
+
   it('rejects a chat stream that fails before it starts', async () => {
     stubFetch(
       mockResponse(422, { error: { code: 'validation_error', message: 'Request validation failed.' } }),

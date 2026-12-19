@@ -28,6 +28,9 @@ def test_second_user_walk_gets_404_for_every_owned_route(app):
         json={"content": "What is round robin scheduling?"},
     )
     assert message.status_code == 200
+    quiz = client_a.post(
+        "/api/v1/quizzes", json={"document_ids": [doc["id"]], "question_count": 3}
+    ).json()
 
     client_b = new_client(app)
     register_user(client_b, email="bob@example.com")
@@ -47,6 +50,14 @@ def test_second_user_walk_gets_404_for_every_owned_route(app):
         ("DELETE", f"/api/v1/conversations/{conversation['id']}", None),
         ("POST", f"/api/v1/conversations/{conversation['id']}/messages", {"content": "Hello"}),
         ("POST", "/api/v1/conversations", {"title": "Attach", "document_ids": [doc["id"]]}),
+        ("GET", f"/api/v1/quizzes/{quiz['id']}", None),
+        ("DELETE", f"/api/v1/quizzes/{quiz['id']}", None),
+        (
+            "POST",
+            f"/api/v1/quizzes/{quiz['id']}/attempts",
+            {"answers": [{"question_id": quiz["questions"][0]["id"], "selected_index": 0}]},
+        ),
+        ("POST", "/api/v1/quizzes", {"document_ids": [doc["id"]], "question_count": 3}),
         ("GET", "/api/v1/search", None),
     ]
     for method, url, payload in owned_routes:
@@ -79,6 +90,7 @@ def test_second_user_walk_gets_404_for_every_owned_route(app):
     conversation_items = client_b.get("/api/v1/conversations").json()["items"]
     assert [item["id"] for item in conversation_items] == [own_conversation["id"]]
     assert client_b.get("/api/v1/search", params={"q": "round robin"}).json()["hits"] == []
+    assert client_b.get("/api/v1/quizzes").json()["items"] == []
 
     # Alice still has everything intact.
     assert client_a.get(f"/api/v1/documents/{doc['id']}").json()["status"] == "ready"

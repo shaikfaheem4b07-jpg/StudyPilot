@@ -22,6 +22,7 @@ labelled **extractive mode** and quotes document sentences.
 | AI layer | `app/ai/*` | Adapters `openai_compatible`, `anthropic`, `gemini`, `azure_openai`, `local_embeddings`, built-in `local_extractive`; normalised errors; retries with backoff, per-provider circuit breaker, per-user rate limit and concurrency limit, monthly token/spend caps; `ai_runs` log with cost estimates |
 | RAG | `app/rag/*` | Per-dimension vector tables (384/768/1024/1536/3072), hybrid retrieval (vector + keyword, RRF) across every embedding space in the selected documents, relevance gate, citation validation, extractive fallback |
 | Chat | `POST/GET/PATCH/DELETE /api/v1/conversations`, `POST .../messages` (SSE) | Persisted conversations and messages. Provider path streams `meta`, `token`, `done` or `meta`, `error`; assistant message stores the cleaned text and validated citations |
+| Quizzes | `POST/GET/DELETE /api/v1/quizzes`, `POST /api/v1/quizzes/{id}/attempts` | Extractive fill-the-blank questions built from ready document pages. Questions never return the answer key; the server scores each attempt and returns the correct option, explanation, file and page. Attempts and scores are stored |
 | Search | `GET /api/v1/search` | Hybrid search across the user's ready documents using each document's embedding space |
 | Health | `GET /health`, `GET /health/ready` | Readiness checks the database and storage; reports whether pgvector is active |
 
@@ -159,12 +160,16 @@ Provider tests use `httpx.MockTransport`; they never call a real provider:
 - `tests/test_ai_chat.py`: provider streaming chat with citation validation,
   error events, context trimming, prompt-injection isolation, re-embed
   success/failure/conflicts and multi-space retrieval.
+- `tests/test_quizzes.py`: extractive generation, hidden answer key,
+  deterministic output, scoring, answer validation, ownership, subject scope,
+  honest failures and document/quiz deletion behaviour.
 
 ## Migrations
 
 - `migrations/versions/0001_phase1_foundation.py`: users, profiles, sessions, subjects, audit_logs
 - `migrations/versions/0002_phase1_documents_rag.py`: embedding_spaces, documents, document_pages, document_chunks, chunk_vectors, processing_jobs, conversations, conversation_documents, messages
 - `migrations/versions/0003_phase2_ai.py`: ai_provider_profiles, ai_runs, `embedding_spaces.profile_id`, `documents.embedding_model/embedding_dim`, `processing_jobs.params`, per-dimension vector tables (replaces `chunk_vectors`)
+- `migrations/versions/0004_phase5_quizzes.py`: quizzes, quiz_questions, quiz_attempts, quiz_answers
 
 The vector column types are `vector(dim)` (plus HNSW index for dims ≤ 1536)
 only when the database is PostgreSQL **and** `PGVECTOR_ENABLED=true`.
@@ -178,7 +183,7 @@ because the migration, the ORM column type and retrieval must agree on it.
 dimensions have no home in the old schema and are lost on downgrade.
 
 Up and down migrations are tested (`tests/test_migrations.py`, including one
-revision and back to base). The `vector` extension is shared and is not
+revision, two revisions and back to base). The `vector` extension is shared and is not
 dropped on downgrade.
 
 ## Frontend (`frontend/`)
@@ -189,10 +194,12 @@ an API key; the key field is write-only, and the two legacy
 `studypilot_gemini_*` keys are deleted on start.
 
 Screens: dashboard, AI providers, subjects, documents (upload and processing
-status, rename, delete, reprocess, extractive summary) and chat. Chat reads the
-SSE stream from `POST /api/v1/conversations/{id}/messages` with `fetch` and
-shows the server citations. The small SSE parser is in `src/lib/sse.ts` and has
-its own tests.
+status, rename, delete, reprocess, extractive summary), chat and quizzes. Chat
+reads the SSE stream from `POST /api/v1/conversations/{id}/messages` with
+`fetch` and shows the server citations. The small SSE parser is in
+`src/lib/sse.ts` and has its own tests. The quiz page builds a quiz from the
+chosen documents or subject, answers it and shows the saved score, the correct
+option and the source page.
 
 ```bash
 cd frontend

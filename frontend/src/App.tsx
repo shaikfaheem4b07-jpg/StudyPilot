@@ -7,6 +7,7 @@ import { ChatPage } from './pages/ChatPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { DocumentsPage } from './pages/DocumentsPage'
 import { LoginPage } from './pages/LoginPage'
+import { QuizzesPage } from './pages/QuizzesPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { SubjectsPage } from './pages/SubjectsPage'
 
@@ -35,6 +36,7 @@ export function AppRoutes() {
           <Route path="chat" element={<ChatPage />} />
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="subjects" element={<SubjectsPage />} />
+          <Route path="quizzes" element={<QuizzesPage />} />
           <Route path="ai-providers" element={<AiProvidersPage />} />
         </Route>
       </Route>

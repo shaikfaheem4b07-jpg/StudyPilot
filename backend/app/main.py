@@ -16,7 +16,17 @@ from app.ai.service import make_runtime
 from app.config import Settings
 from app.db import make_engine
 from app.errors import AppError, error_body
-from app.routers import ai, auth, conversations, documents, health, profile, search, subjects
+from app.routers import (
+    ai,
+    auth,
+    conversations,
+    documents,
+    health,
+    profile,
+    quizzes,
+    search,
+    subjects,
+)
 from app.security import (
     SAFE_METHODS,
     LoginThrottle,
@@ -176,6 +186,7 @@ def create_app(settings: Settings | None = None, ai_transport=None) -> FastAPI:
     api_router.include_router(subjects.router)
     api_router.include_router(documents.router)
     api_router.include_router(conversations.router)
+    api_router.include_router(quizzes.router)
     api_router.include_router(search.router)
     app.include_router(health.router)
     app.include_router(api_router)

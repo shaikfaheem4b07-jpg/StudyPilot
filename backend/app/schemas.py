@@ -204,6 +204,92 @@ class DocumentListOut(BaseModel):
     offset: int
 
 
+# ---------- Quizzes ----------
+
+
+class QuizGenerateRequest(BaseModel):
+    title: str | None = Field(default=None, max_length=200)
+    document_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20)
+    subject_id: uuid.UUID | None = None
+    question_count: int = Field(default=5, ge=3, le=20)
+
+    @field_validator("title")
+    @classmethod
+    def _clean_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
+
+class QuizStatsOut(BaseModel):
+    attempts: int
+    best_percent: int | None
+    last_percent: int | None
+
+
+class QuizQuestionOut(BaseModel):
+    id: uuid.UUID
+    ordinal: int
+    prompt: str
+    options: list[str]
+    filename: str
+    page: int
+
+
+class QuizOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    mode: str
+    subject_id: uuid.UUID | None
+    document_ids: list[uuid.UUID]
+    question_count: int
+    created_at: datetime
+    stats: QuizStatsOut
+
+
+class QuizDetailOut(QuizOut):
+    questions: list[QuizQuestionOut]
+
+
+class QuizListOut(BaseModel):
+    items: list[QuizOut]
+    total: int
+
+
+class QuizAnswerRequest(BaseModel):
+    question_id: uuid.UUID
+    selected_index: int = Field(ge=0, le=20)
+
+
+class QuizAttemptRequest(BaseModel):
+    answers: list[QuizAnswerRequest] = Field(min_length=1, max_length=50)
+
+
+class QuizResultOut(BaseModel):
+    question_id: uuid.UUID
+    ordinal: int
+    prompt: str
+    options: list[str]
+    selected_index: int
+    correct_index: int
+    is_correct: bool
+    explanation: str
+    document_id: uuid.UUID | None
+    filename: str
+    page: int
+    snippet: str
+
+
+class QuizAttemptOut(BaseModel):
+    id: uuid.UUID
+    quiz_id: uuid.UUID
+    score_correct: int
+    score_total: int
+    percent: int
+    created_at: datetime
+    results: list[QuizResultOut]
+
+
 # ---------- Conversations / chat ----------
 
 

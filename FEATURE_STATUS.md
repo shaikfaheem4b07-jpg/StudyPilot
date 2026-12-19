@@ -1,8 +1,34 @@
 # FEATURE_STATUS.md: StudyPilot AI
 
-Status as of 19 December 2026, after the master brief's Phase 4. The new React frontend was checked in a browser against a running backend with a local mock provider; no live vendor API was called.
+Status as of 19 December 2026, after the master brief's Phase 5. The new React frontend was checked in a browser against a running backend with a local mock provider; no live vendor API was called.
 
 **How to read this:** "Verified" means a test in this repository passes and was run for this status. "Implemented" means code exists but was not verified by this run. Earlier statements in this file (before Phase 1) said no backend or tests existed. That was true then. The backend was built from scratch in Phase 1 because the brief's "existing" backend was not in the repository or on any remote branch (user chose "Build the backend from scratch").
+
+## Phase 5 test evidence (ran 19 December 2026)
+
+| Check | Command | Result |
+|---|---|---|
+| Backend tests (SQLite) | `../.venv/bin/python -m pytest -q` (in `backend/`) | 223 passed |
+| Frontend unit/component tests | `npm test` (in `frontend/`) | 51 passed in 9 files |
+| Typecheck + production build | `npm run build` (in `frontend/`) | passed |
+| Migration up/down | `tests/test_migrations.py` | up, one revision down and up, two revisions down and up, back to base and up |
+| Browser flow: quiz | Vite dev server, uvicorn, SQLite, existing subject and uploaded PDF | generated 5 questions from `photosynthesis.pdf`, answered all, saw `2 / 5 correct (40%)`, the correct option and `Source: photosynthesis.pdf, page 2` |
+| Browser flow: dashboard | Same setup | quiz average card showed `40%` and `1 attempt saved`; saved quiz row showed `best 40% - last 40%` |
+| Secret in browser | `localStorage` and `sessionStorage` | empty |
+
+### Phase 5 features
+
+| Feature | Status | Notes |
+|---|---|---|
+| Extractive quiz generation | Verified | Fill-the-blank questions from verbatim sentences on ready document pages; same request gives the same quiz; 3 to 20 questions |
+| Answer key stays on the server | Verified | Quiz detail returns prompt, options, file and page only; the correct option and explanation arrive after submission |
+| Server-side scoring and saved attempts | Verified | One attempt per submission; best and last percentage per quiz; attempts and answers stored in the database |
+| Subject and document scope | Verified | A quiz can use chosen documents or all ready documents in a subject; foreign documents and subjects return 404 |
+| Honest failures | Verified | `no_ready_documents`, `not_enough_content`, `document_not_ready`, `incomplete_answers`, `duplicate_answer`, `unknown_question` |
+| Quiz screens | Verified | Generate form, question cards, result view with explanations and source pages, saved list with stats, delete |
+| Real quiz stats on the dashboard | Verified | Average of the best score per quiz and the number of saved attempts |
+| AI-written quiz questions | Missing | Only extractive generation is built; no provider is used |
+| Flashcards and spaced repetition | Missing | Phase 6 |
 
 ## Phase 4 test evidence (ran 19 December 2026)
 
@@ -28,7 +54,8 @@ Status as of 19 December 2026, after the master brief's Phase 4. The new React f
 | Subject screens | Verified | Create, rename, delete; owner-scoped by the backend |
 | Conversation management | Verified | Create with selected documents, open, edit the document selection, delete |
 | SSE parser tests | Verified | Covers split chunks, split event markers, CRLF, comments and final flush |
-| Quizzes and flashcards UI | Missing | Later phase |
+| Quizzes UI | Done in Phase 5 | See the Phase 5 evidence above |
+| Flashcards UI | Missing | Later phase |
 
 ## Phase 3 test evidence (ran 19 December 2026)
 
@@ -147,7 +174,8 @@ Test runner output: `66 passed` in each of the three runs (log: `/tmp/studypilot
 | Chat with streaming and citations | Verified | Browser-tested with the mock provider and in extractive mode |
 | Documents (upload, status, rename, delete, reprocess, summary) | Verified | Browser-tested; processing status polls until the job finishes |
 | Subjects (create, rename, delete) | Verified | Browser-tested |
-| Quizzes and flashcards | Missing | Later phase |
+| Quizzes (generate, take, score, history) | Verified | Browser-tested; extractive generation from ready documents; attempts saved |
+| Flashcards | Missing | Later phase |
 | Accessibility | Partial | Labels and landmarks exist; no full audit |
 
 ### Legacy prototype (`index.html`)
@@ -178,6 +206,6 @@ Test runner output: `66 passed` in each of the three runs (log: `/tmp/studypilot
 
 ## D. Next actions
 
-1. Phase 5: continue with the next set of modules (quizzes, flashcards, study tasks) on top of the existing subjects and documents.
+1. Phase 6: flashcards and mastery on top of the existing subjects, documents and quiz attempts (SM-2 scheduling, weak-topic list).
 2. Verify adapters against at least one live provider key when available (mock transport is not a live check). Move rate limits/breaker to a shared store before running several API workers.
 3. Report numbers (`96.8%`, `3.2%`, `0.94 s`) are still unmeasured. Relabel them as targets now, and replace them with real evaluation output in Phase 8.
