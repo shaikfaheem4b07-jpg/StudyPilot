@@ -1,8 +1,34 @@
 # FEATURE_STATUS.md: StudyPilot AI
 
-Status as of 19 December 2026, after the master brief's Phase 3. The new React frontend was checked in a browser against a running backend with a local mock provider; no live vendor API was called.
+Status as of 19 December 2026, after the master brief's Phase 4. The new React frontend was checked in a browser against a running backend with a local mock provider; no live vendor API was called.
 
 **How to read this:** "Verified" means a test in this repository passes and was run for this status. "Implemented" means code exists but was not verified by this run. Earlier statements in this file (before Phase 1) said no backend or tests existed. That was true then. The backend was built from scratch in Phase 1 because the brief's "existing" backend was not in the repository or on any remote branch (user chose "Build the backend from scratch").
+
+## Phase 4 test evidence (ran 19 December 2026)
+
+| Check | Command | Result |
+|---|---|---|
+| Frontend unit/component tests | `npm test` (in `frontend/`) | 45 passed in 8 files |
+| Typecheck + production build | `npm run build` (in `frontend/`) | passed |
+| Browser flow: subjects, upload, extractive chat | Vite dev server, uvicorn, SQLite, local mock provider | created a subject, uploaded a 2-page PDF with that subject, changed to `ready`, asked a question, saw the streamed extractive answer with a page citation |
+| Browser flow: provider chat and citations | Same setup, mock OpenAI-compatible profile as default | streamed answer `Photosynthesis converts light energy into chemical energy [S1].` with source file and page 1 |
+| Browser flow: document summary | Same setup | extractive summary showed 4 sentences with page numbers and the extractive note |
+| Secret in browser | `localStorage` and `sessionStorage` after the flows | empty |
+| Live vendor provider | not run | no live vendor key was available; the mock provider only checks the protocol |
+
+### Phase 4 features
+
+| Feature | Status | Notes |
+|---|---|---|
+| Chat UI with streaming answers | Verified | `POST /conversations/{id}/messages` read as SSE over `fetch`; tokens render as they arrive; Stop aborts the request |
+| Citations in chat | Verified | Server-assigned markers, file name, page number and snippet under each answer; no citation is made in the browser |
+| Extractive mode and refusals | Verified | Extractive badge and honest flags (`no_documents`, `insufficient_evidence`, `provider_error`, `context_trimmed`, `invalid_citations_removed`) |
+| Document upload | Verified | PDF file plus optional subject; upload limit and type errors come from the API; status list polls while a job is `queued` or `processing` |
+| Document actions | Verified | Rename, delete, reprocess and extractive summary with page numbers |
+| Subject screens | Verified | Create, rename, delete; owner-scoped by the backend |
+| Conversation management | Verified | Create with selected documents, open, edit the document selection, delete |
+| SSE parser tests | Verified | Covers split chunks, split event markers, CRLF, comments and final flush |
+| Quizzes and flashcards UI | Missing | Later phase |
 
 ## Phase 3 test evidence (ran 19 December 2026)
 
@@ -25,7 +51,7 @@ Status as of 19 December 2026, after the master brief's Phase 3. The new React f
 | AI provider settings UI | Verified | Adapter catalog and presets, add profile, write-only key, test, models, set/unset default, delete; deployment-wide profiles read-only |
 | Gemini key removed from the browser | Verified | New app never stores keys; it deletes the two legacy `studypilot_gemini_*` keys on start; `index.html` no longer stores, reads or sends a key and runs demo answers only |
 | Live vendor provider test from the UI | Not done | A local mock provider was used; no live vendor key was available |
-| Chat, document upload and citations UI | Missing | Phase 4 work |
+| Chat, document upload and citations UI | Done in Phase 4 | See the Phase 4 evidence above |
 
 ## Phase 2 test evidence (ran 19 December 2026)
 
@@ -118,7 +144,10 @@ Test runner output: `66 passed` in each of the three runs (log: `/tmp/studypilot
 | Protected routes | Verified | Redirect to `/login` when the session is gone |
 | Dashboard | Verified | Account, profile count, chat mode, readiness, display-name update |
 | AI provider settings | Verified | Add, test, models, set/unset default, delete; keys write-only and never in browser storage |
-| Chat, documents, subjects, quizzes | Missing | The backend exists; the UI comes in Phase 4 |
+| Chat with streaming and citations | Verified | Browser-tested with the mock provider and in extractive mode |
+| Documents (upload, status, rename, delete, reprocess, summary) | Verified | Browser-tested; processing status polls until the job finishes |
+| Subjects (create, rename, delete) | Verified | Browser-tested |
+| Quizzes and flashcards | Missing | Later phase |
 | Accessibility | Partial | Labels and landmarks exist; no full audit |
 
 ### Legacy prototype (`index.html`)
@@ -149,6 +178,6 @@ Test runner output: `66 passed` in each of the three runs (log: `/tmp/studypilot
 
 ## D. Next actions
 
-1. Phase 4: connect the new frontend to documents, subjects and chat (streaming, citations) in `/api/v1`.
+1. Phase 5: continue with the next set of modules (quizzes, flashcards, study tasks) on top of the existing subjects and documents.
 2. Verify adapters against at least one live provider key when available (mock transport is not a live check). Move rate limits/breaker to a shared store before running several API workers.
 3. Report numbers (`96.8%`, `3.2%`, `0.94 s`) are still unmeasured. Relabel them as targets now, and replace them with real evaluation output in Phase 8.

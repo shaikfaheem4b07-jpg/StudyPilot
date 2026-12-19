@@ -108,4 +108,63 @@ describe('api client', () => {
     expect(urls[1]).toBe('/api/v1/ai/models?profile_id=p%2F1')
     expect(urls[2]).toBe('/api/v1/ai/profiles/p1')
   })
+
+  it('uploads a PDF as multipart data with an optional subject', async () => {
+    const fetchMock = stubFetch(mockResponse(202, { id: 'd1', filename: 'notes.pdf' }))
+    const file = new File(['%PDF-1.4 test'], 'notes.pdf', { type: 'application/pdf' })
+    await api.uploadDocument(file, 's1')
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/v1/documents')
+    expect(init.method).toBe('POST')
+    expect(new Headers(init.headers).get('content-type')).toBeNull()
+    const body = init.body as FormData
+    expect(body.get('subject_id')).toBe('s1')
+    expect((body.get('file') as File).name).toBe('notes.pdf')
+  })
+
+  it('reads SSE chat events in order and sends the question as JSON', async () => {
+    const encoder = new TextEncoder()
+    const chunks = [
+      'event: meta\ndata: {"mode":"provider","provider":"p","model":"m","flags":[]}\n\nevent: tok',
+      'en\ndata: {"text":"Hello"}\n\nevent: done\ndata: {"message_id":"m1","citations":[],"flags":[],"provider":"p","model":"m"}\n\n',
+    ]
+    let index = 0
+    const reader = {
+      read: async () =>
+        index < chunks.length
+          ? { done: false, value: encoder.encode(chunks[index++]) }
+          : { done: true, value: undefined },
+      releaseLock: () => undefined,
+    }
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      body: { getReader: () => reader },
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const onMeta = vi.fn()
+    const onToken = vi.fn()
+    const onDone = vi.fn()
+    await api.streamMessage('c/1', 'What is it?', { onMeta, onToken, onDone })
+
+    expect(onMeta).toHaveBeenCalledWith(expect.objectContaining({ mode: 'provider' }))
+    expect(onToken).toHaveBeenCalledTimes(1)
+    expect(onToken).toHaveBeenCalledWith('Hello')
+    expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ message_id: 'm1' }))
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/v1/conversations/c%2F1/messages')
+    expect(init.credentials).toBe('include')
+    expect(JSON.parse(String(init.body))).toEqual({ content: 'What is it?' })
+  })
+
+  it('rejects a chat stream that fails before it starts', async () => {
+    stubFetch(
+      mockResponse(422, { error: { code: 'validation_error', message: 'Request validation failed.' } }),
+    )
+    await expect(api.streamMessage('c1', 'hi', {})).rejects.toMatchObject({
+      status: 422,
+      code: 'validation_error',
+    })
+  })
 })

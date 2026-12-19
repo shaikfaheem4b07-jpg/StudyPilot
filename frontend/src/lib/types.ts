@@ -89,3 +89,157 @@ export interface AiModelsResult {
   models: string[]
   message: string | null
 }
+
+export interface Subject {
+  id: string
+  name: string
+  description: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface SubjectList {
+  items: Subject[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface JobInfo {
+  id: string
+  kind: string
+  status: string
+  attempts: number
+  error_code: string | null
+  error_message: string | null
+  created_at: string
+  finished_at: string | null
+}
+
+export interface StudyDocument {
+  id: string
+  filename: string
+  subject_id: string | null
+  status: string
+  failure_code: string | null
+  failure_message: string | null
+  page_count: number | null
+  size_bytes: number
+  content_type: string
+  embedding_space_id: string | null
+  embedding_model: string | null
+  embedding_dim: number | null
+  created_at: string
+  updated_at: string
+}
+
+export interface DocumentPageMeta {
+  page_number: number
+  char_count: number
+}
+
+export interface DocumentDetail extends StudyDocument {
+  pages: DocumentPageMeta[]
+  chunk_count: number
+  job: JobInfo | null
+}
+
+export interface DocumentList {
+  items: StudyDocument[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface PageContent {
+  document_id: string
+  page_number: number
+  text: string
+  char_count: number
+}
+
+export interface SummarySentence {
+  text: string
+  page: number
+  marker: string
+}
+
+export interface SummaryResult {
+  document_id: string
+  filename: string
+  mode: string
+  provider: string
+  model: string
+  sentences: SummarySentence[]
+  note: string
+}
+
+export interface Citation {
+  marker: string
+  document_id: string
+  filename: string
+  page: number
+  chunk_id: string
+  snippet: string
+}
+
+export interface ChatMessage {
+  id: string
+  role: string
+  content: string
+  provider: string | null
+  model: string | null
+  citations: Citation[]
+  flags: string[]
+  created_at: string
+}
+
+export interface Conversation {
+  id: string
+  title: string
+  document_ids: string[]
+  created_at: string
+  updated_at: string
+}
+
+export interface ConversationDetail extends Conversation {
+  messages: ChatMessage[]
+}
+
+export interface ConversationList {
+  items: Conversation[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface ChatStreamMeta {
+  mode: string
+  provider: string
+  model: string
+  provider_label?: string
+  flags: string[]
+  citations?: Citation[]
+}
+
+export interface ChatStreamDone {
+  message_id: string
+  citations: Citation[]
+  flags: string[]
+  provider: string
+  model: string
+  content?: string
+}
+
+export interface ChatStreamError {
+  error: { code: string; message: string }
+  message_id?: string
+  flags: string[]
+}
+
+export interface ChatStreamHandlers {
+  onMeta?: (meta: ChatStreamMeta) => void
+  onToken?: (text: string) => void
+  onDone?: (done: ChatStreamDone) => void
+  onError?: (error: ChatStreamError) => void
+}

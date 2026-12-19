@@ -3,9 +3,12 @@ import { AuthProvider } from './auth/AuthContext'
 import { Layout } from './components/Layout'
 import { ProtectedRoute, PublicOnly } from './components/ProtectedRoute'
 import { AiProvidersPage } from './pages/AiProvidersPage'
+import { ChatPage } from './pages/ChatPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { DocumentsPage } from './pages/DocumentsPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { SubjectsPage } from './pages/SubjectsPage'
 
 export function AppRoutes() {
   return (
@@ -29,6 +32,9 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="chat" element={<ChatPage />} />
+          <Route path="documents" element={<DocumentsPage />} />
+          <Route path="subjects" element={<SubjectsPage />} />
           <Route path="ai-providers" element={<AiProvidersPage />} />
         </Route>
       </Route>

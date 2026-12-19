@@ -1,3 +1,4 @@
+import { SseParser } from './sse'
 import type {
   AdapterInfo,
   AiModelsResult,
@@ -5,7 +6,21 @@ import type {
   AiProfileCreateInput,
   AiProfileUpdateInput,
   AiTestResult,
+  ChatStreamDone,
+  ChatStreamError,
+  ChatStreamHandlers,
+  ChatStreamMeta,
+  Conversation,
+  ConversationDetail,
+  ConversationList,
+  DocumentDetail,
+  DocumentList,
+  PageContent,
   ReadyStatus,
+  StudyDocument,
+  Subject,
+  SubjectList,
+  SummaryResult,
   User,
 } from './types'
 
@@ -23,6 +38,22 @@ export class ApiError extends Error {
 
 interface ErrorBody {
   error?: { code?: string; message?: string }
+}
+
+async function errorFromResponse(response: Response): Promise<ApiError> {
+  const text = await response.text().catch(() => '')
+  let body: unknown = null
+  if (text) {
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = null
+    }
+  }
+  const errorBody = (body ?? {}) as ErrorBody
+  const code = errorBody.error?.code || 'request_failed'
+  const message = errorBody.error?.message || `The request failed (HTTP ${response.status}).`
+  return new ApiError(response.status, code, message)
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -43,6 +74,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (response.status === 204) {
     return undefined as T
   }
+  if (!response.ok) {
+    throw await errorFromResponse(response)
+  }
   const text = await response.text()
   let body: unknown = null
   if (text) {
@@ -52,17 +86,92 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       body = null
     }
   }
-  if (!response.ok) {
-    const errorBody = (body ?? {}) as ErrorBody
-    const code = errorBody.error?.code || 'request_failed'
-    const message = errorBody.error?.message || `The request failed (HTTP ${response.status}).`
-    throw new ApiError(response.status, code, message)
-  }
   return body as T
 }
 
 function jsonBody(data: unknown): BodyInit {
   return JSON.stringify(data)
+}
+
+function idPath(id: string): string {
+  return encodeURIComponent(id)
+}
+
+/**
+ * Send a message and read the SSE answer stream.
+ *
+ * Tokens arrive through `onToken`; the final citations and flags arrive through
+ * `onDone`. Provider failures arrive as an `error` event (not an exception).
+ * A network or HTTP failure throws an ApiError.
+ */
+export async function streamMessage(
+  conversationId: string,
+  content: string,
+  handlers: ChatStreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(`/api/v1/conversations/${idPath(conversationId)}/messages`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ content }),
+      signal,
+    })
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw err
+    }
+    throw new ApiError(0, 'network_error', 'Cannot reach the server. Check that the backend is running.')
+  }
+  if (!response.ok) {
+    throw await errorFromResponse(response)
+  }
+  if (!response.body) {
+    throw new ApiError(0, 'stream_error', 'The server did not send an answer stream.')
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  const parser = new SseParser()
+
+  function handle(messages: ReturnType<SseParser['push']>) {
+    for (const message of messages) {
+      let data: unknown
+      try {
+        data = JSON.parse(message.data)
+      } catch {
+        continue
+      }
+      if (message.event === 'meta') {
+        handlers.onMeta?.(data as ChatStreamMeta)
+      } else if (message.event === 'token') {
+        const text = (data as { text?: string }).text
+        if (text) {
+          handlers.onToken?.(text)
+        }
+      } else if (message.event === 'done') {
+        handlers.onDone?.(data as ChatStreamDone)
+      } else if (message.event === 'error') {
+        handlers.onError?.(data as ChatStreamError)
+      }
+    }
+  }
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) {
+        handle(parser.push(decoder.decode()))
+        handle(parser.flush())
+        return
+      }
+      handle(parser.push(decoder.decode(value, { stream: true })))
+    }
+  } finally {
+    reader.releaseLock()
+  }
 }
 
 export const api = {
@@ -86,12 +195,75 @@ export const api = {
   createProfile: (input: AiProfileCreateInput) =>
     request<AiProfile>('/ai/profiles', { method: 'POST', body: jsonBody(input) }),
   updateProfile: (id: string, input: AiProfileUpdateInput) =>
-    request<AiProfile>(`/ai/profiles/${encodeURIComponent(id)}`, { method: 'PATCH', body: jsonBody(input) }),
+    request<AiProfile>(`/ai/profiles/${idPath(id)}`, { method: 'PATCH', body: jsonBody(input) }),
   deleteProfile: (id: string) =>
-    request<void>(`/ai/profiles/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    request<void>(`/ai/profiles/${idPath(id)}`, { method: 'DELETE' }),
   testProfile: (id: string) =>
-    request<AiTestResult>(`/ai/profiles/${encodeURIComponent(id)}/test`, { method: 'POST' }),
-  profileModels: (id: string) => request<AiModelsResult>(`/ai/models?profile_id=${encodeURIComponent(id)}`),
+    request<AiTestResult>(`/ai/profiles/${idPath(id)}/test`, { method: 'POST' }),
+  profileModels: (id: string) => request<AiModelsResult>(`/ai/models?profile_id=${idPath(id)}`),
+
+  // ---- subjects ----
+  listSubjects: () => request<SubjectList>('/subjects'),
+  createSubject: (name: string, description?: string | null) =>
+    request<Subject>('/subjects', {
+      method: 'POST',
+      body: jsonBody({ name, description: description || null }),
+    }),
+  updateSubject: (id: string, input: { name?: string; description?: string | null }) =>
+    request<Subject>(`/subjects/${idPath(id)}`, { method: 'PATCH', body: jsonBody(input) }),
+  deleteSubject: (id: string) => request<void>(`/subjects/${idPath(id)}`, { method: 'DELETE' }),
+
+  // ---- documents ----
+  listDocuments: (params: { status?: string; subject_id?: string } = {}) => {
+    const query = new URLSearchParams()
+    if (params.status) {
+      query.set('status', params.status)
+    }
+    if (params.subject_id) {
+      query.set('subject_id', params.subject_id)
+    }
+    const suffix = query.toString()
+    return request<DocumentList>(`/documents${suffix ? `?${suffix}` : ''}`)
+  },
+  getDocument: (id: string) => request<DocumentDetail>(`/documents/${idPath(id)}`),
+  uploadDocument: (file: File, subjectId?: string | null) => {
+    const form = new FormData()
+    form.append('file', file)
+    if (subjectId) {
+      form.append('subject_id', subjectId)
+    }
+    return request<StudyDocument>('/documents', { method: 'POST', body: form })
+  },
+  renameDocument: (id: string, filename: string) =>
+    request<StudyDocument>(`/documents/${idPath(id)}`, {
+      method: 'PATCH',
+      body: jsonBody({ filename }),
+    }),
+  deleteDocument: (id: string) =>
+    request<void>(`/documents/${idPath(id)}`, { method: 'DELETE' }),
+  reprocessDocument: (id: string) =>
+    request<StudyDocument>(`/documents/${idPath(id)}/reprocess`, { method: 'POST' }),
+  documentPage: (id: string, pageNumber: number) =>
+    request<PageContent>(`/documents/${idPath(id)}/pages/${pageNumber}`),
+  documentSummary: (id: string) =>
+    request<SummaryResult>(`/documents/${idPath(id)}/summary`, { method: 'POST' }),
+
+  // ---- conversations / chat ----
+  listConversations: () => request<ConversationList>('/conversations'),
+  createConversation: (input: { title?: string | null; document_ids?: string[] } = {}) =>
+    request<ConversationDetail>('/conversations', {
+      method: 'POST',
+      body: jsonBody({ title: input.title || null, document_ids: input.document_ids ?? [] }),
+    }),
+  getConversation: (id: string) =>
+    request<ConversationDetail>(`/conversations/${idPath(id)}`),
+  updateConversation: (
+    id: string,
+    input: { title?: string | null; document_ids?: string[] | null },
+  ) => request<Conversation>(`/conversations/${idPath(id)}`, { method: 'PATCH', body: jsonBody(input) }),
+  deleteConversation: (id: string) =>
+    request<void>(`/conversations/${idPath(id)}`, { method: 'DELETE' }),
+  streamMessage,
 }
 
 export async function fetchReady(): Promise<ReadyStatus> {

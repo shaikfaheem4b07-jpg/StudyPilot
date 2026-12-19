@@ -188,6 +188,12 @@ Library. Auth uses the backend's HttpOnly session cookie. The app never stores
 an API key; the key field is write-only, and the two legacy
 `studypilot_gemini_*` keys are deleted on start.
 
+Screens: dashboard, AI providers, subjects, documents (upload and processing
+status, rename, delete, reprocess, extractive summary) and chat. Chat reads the
+SSE stream from `POST /api/v1/conversations/{id}/messages` with `fetch` and
+shows the server citations. The small SSE parser is in `src/lib/sse.ts` and has
+its own tests.
+
 ```bash
 cd frontend
 npm install
