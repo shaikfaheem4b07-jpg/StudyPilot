@@ -391,3 +391,72 @@ export interface ChatStreamHandlers {
   onDone?: (done: ChatStreamDone) => void
   onError?: (error: ChatStreamError) => void
 }
+
+export interface ExamEvidence {
+  document_id: string
+  filename: string
+  page: number
+  snippet: string
+}
+
+export interface ExamTopic {
+  topic: string
+  paper_count: number
+  page_count: number
+  mentions: number
+  confidence: 'high' | 'medium' | 'low'
+  basis: string
+  evidence: ExamEvidence[]
+}
+
+export interface ExamPrediction {
+  items: ExamTopic[]
+  paper_count: number
+  papers: { document_id: string; filename: string }[]
+  flags: string[]
+  disclaimer: string
+}
+
+export interface MindMapNode {
+  id: string
+  label: string
+  detail?: string | null
+}
+
+export interface MindMapEdge {
+  id: string
+  source: string
+  target: string
+  label?: string | null
+}
+
+export interface MindMapGraph {
+  nodes: MindMapNode[]
+  edges: MindMapEdge[]
+}
+
+export interface MindMap {
+  id: string
+  title: string
+  document_id: string | null
+  graph: MindMapGraph
+  created_at: string
+  updated_at: string
+}
+
+export interface FormulaSolution {
+  value: number
+  exact: string
+  approx: boolean
+}
+
+export interface FormulaSolveResult {
+  formula: string
+  solve_for: string | null
+  kind: 'evaluate' | 'solve'
+  value: number | null
+  exact: string | null
+  solutions: FormulaSolution[]
+  steps: string[]
+  note: string
+}

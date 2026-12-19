@@ -77,6 +77,15 @@ export function Layout() {
             <NavLink to="/flashcards" className={navLinkClass}>
               Flashcards
             </NavLink>
+            <NavLink to="/exam-predictor" className={navLinkClass}>
+              Exam predictor
+            </NavLink>
+            <NavLink to="/mind-maps" className={navLinkClass}>
+              Mind maps
+            </NavLink>
+            <NavLink to="/formula-solver" className={navLinkClass}>
+              Formula solver
+            </NavLink>
             <NavLink to="/ai-providers" className={navLinkClass}>
               AI providers
             </NavLink>

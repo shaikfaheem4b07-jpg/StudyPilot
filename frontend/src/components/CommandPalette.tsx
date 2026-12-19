@@ -17,6 +17,9 @@ const PAGES: Array<[path: string, name: string, hint: string, keywords: string]>
   ['/subjects', 'Subjects', 'Group your material', 'topics folders'],
   ['/quizzes', 'Quizzes', 'Practice and scores', 'test practice attempt'],
   ['/flashcards', 'Flashcards', 'Reviews and decks', 'sm2 cards review due'],
+  ['/exam-predictor', 'Exam predictor', 'Topic hints from past papers', 'past papers topics predict exam'],
+  ['/mind-maps', 'Mind maps', 'Graph notes from a document', 'graph nodes branches map'],
+  ['/formula-solver', 'Formula solver', 'Solve maths with steps', 'maths equation solve physics formula'],
   ['/ai-providers', 'AI providers', 'Keys and models', 'api key gemini settings'],
 ]
 

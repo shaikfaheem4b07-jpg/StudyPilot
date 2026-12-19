@@ -1,4 +1,6 @@
 import { SseParser } from './sse'
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || ''
 import type {
   AdapterInfo,
   AiModelsResult,
@@ -12,6 +14,8 @@ import type {
   ChatStreamMeta,
   Conversation,
   ConversationDetail,
+  ExamPrediction,
+  FormulaSolveResult,
   ConversationList,
   CardReview,
   DeckDetail,
@@ -20,6 +24,8 @@ import type {
   DocumentList,
   Flashcard,
   Mastery,
+  MindMap,
+  MindMapGraph,
   QuizAttempt,
   QuizDetail,
   QuizList,
@@ -73,7 +79,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   let response: Response
   try {
-    response = await fetch(`/api/v1${path}`, {
+    response = await fetch(`${API_BASE}/api/v1${path}`, {
       ...init,
       headers,
       credentials: 'include',
@@ -122,7 +128,7 @@ export async function streamMessage(
 ): Promise<void> {
   let response: Response
   try {
-    response = await fetch(`/api/v1/conversations/${idPath(conversationId)}/messages`, {
+    response = await fetch(`${API_BASE}/api/v1/conversations/${idPath(conversationId)}/messages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -336,12 +342,29 @@ export const api = {
   reviewHistory: (limit = 50) => request<ReviewHistory>(`/flashcards/history?limit=${limit}`),
   mastery: () => request<Mastery>('/mastery'),
 
+  // ---- exam predictor ----
+  predictExam: (input: { document_ids: string[]; limit?: number }) =>
+    request<ExamPrediction>('/exams/predictions', { method: 'POST', body: jsonBody(input) }),
+
+  // ---- mind maps ----
+  listMindMaps: () => request<{ items: MindMap[]; total: number }>('/mind-maps'),
+  getMindMap: (id: string) => request<MindMap>(`/mind-maps/${idPath(id)}`),
+  createMindMap: (input: { document_id: string; title?: string | null }) =>
+    request<MindMap>('/mind-maps', { method: 'POST', body: jsonBody(input) }),
+  updateMindMap: (id: string, input: { title?: string; graph: MindMapGraph }) =>
+    request<MindMap>(`/mind-maps/${idPath(id)}`, { method: 'PUT', body: jsonBody(input) }),
+  deleteMindMap: (id: string) => request<void>(`/mind-maps/${idPath(id)}`, { method: 'DELETE' }),
+
+  // ---- formula solver ----
+  solveFormula: (input: { formula: string; solve_for?: string | null; values?: Record<string, number> }) =>
+    request<FormulaSolveResult>('/formulas/solve', { method: 'POST', body: jsonBody(input) }),
+
   streamMessage,
 }
 
 export async function fetchReady(): Promise<ReadyStatus> {
   try {
-    const response = await fetch('/health/ready', { credentials: 'include' })
+    const response = await fetch(`${API_BASE}/health/ready`, { credentials: 'include' })
     const body = (await response.json().catch(() => ({}))) as ReadyStatus
     return body
   } catch {
