@@ -1,6 +1,28 @@
 # PROJECT_AUDIT.md: StudyPilot AI
 
-Audit date: 5 December 2026
+Audit date: 5 December 2026 (original audit). Re-verified 19 December 2026.
+Baseline audited: `index.html` v1.1 (92 KB) in the original audit. The repository now contains a later, larger `index.html`.
+
+## Re-verification, 19 December 2026 (commit `6b25f5a`, tag `v1-prototype`)
+
+I inspected every tracked file and the remote branch list. The repository has 6 tracked files: `index.html` and four Markdown documents. It has no `studypilot-backend` folder, no Python or Node manifest, no migrations, no tests, no CI configuration and no `studypilot-backend` code on any remote branch.
+
+| Claimed or assumed state | What the repository contains |
+|---|---|
+| FastAPI backend, SQLAlchemy, Alembic, PostgreSQL, Argon2id auth, 30 passing tests | **Absent.** None of these files exist. The 30-test claim cannot be checked or reproduced from this repository. |
+| Document/RAG backend with unfinished tests | **Absent.** There is no backend or RAG test suite to finish or run. |
+| `index.html` is a 92 KB v1.1 file without app shell | **Stale.** `index.html` is 117,367 bytes and 1,893 lines. It appends a v2 shell: collapsible sidebar, mobile bottom nav, hash routes, Ctrl/Cmd+K command palette with chat search, notification centre, and light/dark/system themes. |
+| Dashboard with streak, study time, XP, tasks and widgets | **Absent.** The shell has a Progress page only: stored quiz attempts, average, best score and session question count. |
+| Login UI and server-backed data | **Absent.** All data is in browser `localStorage`. |
+| Gemini key removed from the browser | **Not done.** The key is still stored as `studypilot_gemini_key` and sent as the `?key=` URL query parameter. |
+| Report and poster numbers are measured | **Not done.** 96.8% accuracy, 3.2% hallucination and 0.94 s latency remain hard-coded and unmeasured. |
+
+The original audit below remains useful for the core chat, quiz, report and poster code. Its statements about navigation, themes, notifications and command palette are superseded by this re-verification. The current `index.html` still uses Tailwind Play CDN, sends most features through one Gemini call, and has no backend connection.
+
+---
+
+## Original audit (5 December 2026)
+
 Baseline audited: `index.html` (v1.1, 92 KB), which is the original upload plus the fixes applied earlier in this conversation.
 
 ## 0. Scope and limits of this audit
