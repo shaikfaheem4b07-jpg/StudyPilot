@@ -1,0 +1,10 @@
+[project]
+name = "studypilot-backend"
+version = "0.1.0"
+description = "StudyPilot AI backend: auth, subjects, documents and RAG"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"

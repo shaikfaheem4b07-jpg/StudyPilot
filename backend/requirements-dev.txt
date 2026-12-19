@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest>=8.0
+httpx>=0.27
+reportlab>=4.0
+# Bundled PostgreSQL binaries for the PostgreSQL test matrix (not used in production).
+pgserver>=0.1.4

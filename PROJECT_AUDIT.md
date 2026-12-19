@@ -19,6 +19,33 @@ I inspected every tracked file and the remote branch list. The repository has 6 
 
 The original audit below remains useful for the core chat, quiz, report and poster code. Its statements about navigation, themes, notifications and command palette are superseded by this re-verification. The current `index.html` still uses Tailwind Play CDN, sends most features through one Gemini call, and has no backend connection.
 
+## Phase 1 backend, 19 December 2026 (built from scratch)
+
+The brief said a backend with 30 passing auth tests and a written (unverified) document/RAG suite existed. No such code was in the repository or on any remote branch (see the re-verification below). With the user's approval ("Build the backend from scratch"), Phase 1 now adds `backend/`:
+
+- FastAPI app factory (`app.main:create_app`), SQLAlchemy 2.0 models, Alembic migrations, SQLite for development and PostgreSQL 16 for production.
+- Argon2id passwords, hashed server-side sessions in HttpOnly `SameSite=Lax` cookies, rotation on login, logout-all, login throttling, Origin/Referer CSRF check on unsafe methods, security headers, request ids, consistent error shape.
+- Profiles, owner-scoped subjects, audit log (actions and ids only; no secrets, passwords or emails).
+- Documents: PDF magic-byte and size validation, private local storage, DB-backed job queue (inline and external worker), per-page extraction, page-bound chunks, local lexical hashed embedder (`semantic=False`, 384 dims), embeddings stored as JSON or pgvector `vector(384)` with HNSW index when `PGVECTOR_ENABLED=true` on PostgreSQL, hybrid retrieval (vector + keyword, RRF), relevance gate, citation validation, extractive answers and summaries, SSE streaming chat with persisted conversations, rename/delete/reprocess, search, health and readiness endpoints.
+- Unsupported or unsafe input fails honestly: corrupt, encrypted and scanned/empty PDFs get a failure code and message, are never marked ready, and summaries return 409 until a document is ready.
+
+### Phase 1 test results (ran 19 December 2026)
+
+| Configuration | Result |
+|---|---|
+| SQLite | 66 passed |
+| PostgreSQL 16.2, JSON vector fallback (`PGVECTOR_ENABLED=false`) | 66 passed |
+| PostgreSQL 16.2 + pgvector 0.6.2, `vector(384)` + HNSW (`PGVECTOR_ENABLED=true`) | 66 passed |
+
+Reliability note: the test PostgreSQL cluster comes from the `pgserver` dev dependency (PostgreSQL 16.2 binaries, UTF-8, pgvector 0.6.2). `backend/scripts/test_matrix.py` creates a fresh UTF-8 database for each mode and runs the whole suite; migration up/down/up is part of every run. The app was also started with uvicorn (`app.main:create_app --factory`): `/health`, `/health/ready` and registration returned 200.
+
+### Still not done after Phase 1
+
+- No AI provider layer yet (Phase 2): chat answers are extractive quotes in a labelled extractive mode, not model output.
+- The local embedder is lexical, not semantic; there is no OCR; login throttling is in memory per process; upload storage is local disk only.
+- The frontend is still `index.html` only: not connected to the backend, no login UI, Gemini key still in `localStorage` and URL query, report/poster numbers still unmeasured.
+- The master brief's Phase 1 was "finish and verify the document/RAG backend tests". The "existing" backend could not be finished because it did not exist; it was rebuilt from scratch instead, with the user's approval.
+
 ---
 
 ## Original audit (5 December 2026)

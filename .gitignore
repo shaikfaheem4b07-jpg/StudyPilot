@@ -1,0 +1,14 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+
+# Local runtime data and secrets
+.env
+backend/data/
+*.db
+*.sqlite3
+backend/tests/_tmp/
