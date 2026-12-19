@@ -632,3 +632,116 @@ class AiModelsOut(BaseModel):
     free_text: bool
     models: list[str]
     message: str | None
+
+
+# ---------- Exam predictor ----------
+
+
+class ExamPredictionRequest(BaseModel):
+    document_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20)
+    limit: int = Field(default=8, ge=1, le=20)
+
+
+class ExamEvidenceOut(BaseModel):
+    document_id: uuid.UUID
+    filename: str
+    page: int
+    snippet: str
+
+
+class ExamTopicOut(BaseModel):
+    topic: str
+    paper_count: int
+    page_count: int
+    mentions: int
+    confidence: str
+    basis: str
+    evidence: list[ExamEvidenceOut]
+
+
+class ExamPaperOut(BaseModel):
+    document_id: uuid.UUID
+    filename: str
+
+
+class ExamPredictionOut(BaseModel):
+    items: list[ExamTopicOut]
+    paper_count: int
+    papers: list[ExamPaperOut]
+    flags: list[str]
+    disclaimer: str
+
+
+# ---------- Mind maps ----------
+
+
+class MindMapCreateRequest(BaseModel):
+    document_id: uuid.UUID
+    title: str | None = Field(default=None, max_length=200)
+
+    @field_validator("title")
+    @classmethod
+    def _clean_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
+
+class MindMapUpdateRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    graph: dict
+
+
+class MindMapOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    document_id: uuid.UUID | None
+    graph: dict
+    created_at: datetime
+    updated_at: datetime
+
+
+class MindMapListOut(BaseModel):
+    items: list[MindMapOut]
+    total: int
+
+
+# ---------- Formula solver ----------
+
+
+class FormulaSolveRequest(BaseModel):
+    formula: str = Field(min_length=1, max_length=300)
+    solve_for: str | None = Field(default=None, max_length=40)
+    values: dict[str, float] = Field(default_factory=dict)
+
+    @field_validator("formula")
+    @classmethod
+    def _clean_formula(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Type a formula first.")
+        return value
+
+    @field_validator("solve_for")
+    @classmethod
+    def _clean_target(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
+
+class FormulaSolutionOut(BaseModel):
+    value: float
+    exact: str
+    approx: bool
+
+
+class FormulaSolveOut(BaseModel):
+    formula: str
+    solve_for: str | None
+    kind: str
+    value: float | None
+    exact: str | None
+    solutions: list[FormulaSolutionOut]
+    steps: list[str]
+    note: str
