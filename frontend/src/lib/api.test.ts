@@ -181,6 +181,29 @@ describe('api client', () => {
     expect(JSON.parse(String(second[1].body)).answers).toHaveLength(3)
   })
 
+  it('builds flashcard, review and mastery URLs', async () => {
+    const fetchMock = vi.fn(async () => mockResponse(200, {}))
+    vi.stubGlobal('fetch', fetchMock)
+    await api.createDeck({ subject_id: 's1', card_count: 5 })
+    await api.getDeck('d/1')
+    await api.reviewCard('c 1', 4)
+    await api.reviewQueue(10)
+    await api.mastery()
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][]
+    expect(calls[0][0]).toBe('/api/v1/flashcards/decks')
+    expect(JSON.parse(String(calls[0][1].body))).toEqual({
+      title: null,
+      document_ids: [],
+      subject_id: 's1',
+      card_count: 5,
+    })
+    expect(calls[1][0]).toBe('/api/v1/flashcards/decks/d%2F1')
+    expect(calls[2][0]).toBe('/api/v1/flashcards/cards/c%201/reviews')
+    expect(JSON.parse(String(calls[2][1].body))).toEqual({ quality: 4 })
+    expect(calls[3][0]).toBe('/api/v1/flashcards/queue?limit=10')
+    expect(calls[4][0]).toBe('/api/v1/mastery')
+  })
+
   it('rejects a chat stream that fails before it starts', async () => {
     stubFetch(
       mockResponse(422, { error: { code: 'validation_error', message: 'Request validation failed.' } }),

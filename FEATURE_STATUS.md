@@ -1,8 +1,34 @@
 # FEATURE_STATUS.md: StudyPilot AI
 
-Status as of 19 December 2026, after the master brief's Phase 5. The new React frontend was checked in a browser against a running backend with a local mock provider; no live vendor API was called.
+Status as of 19 December 2026, after the master brief's Phase 6. The new React frontend was checked in a browser against a running backend with a local mock provider; no live vendor API was called.
 
 **How to read this:** "Verified" means a test in this repository passes and was run for this status. "Implemented" means code exists but was not verified by this run. Earlier statements in this file (before Phase 1) said no backend or tests existed. That was true then. The backend was built from scratch in Phase 1 because the brief's "existing" backend was not in the repository or on any remote branch (user chose "Build the backend from scratch").
+
+## Phase 6 test evidence (ran 19 December 2026)
+
+| Check | Command | Result |
+|---|---|---|
+| Backend tests (SQLite) | `../.venv/bin/python -m pytest -q` (in `backend/`) | 233 passed |
+| Frontend unit/component tests | `npm test` (in `frontend/`) | 57 passed in 10 files |
+| Typecheck + production build | `npm run build` (in `frontend/`) | passed |
+| Migration up/down | `tests/test_migrations.py` | up, one, two and three revisions down and back up, back to base and up |
+| Browser flow: deck and review | Vite dev server, uvicorn, SQLite, existing subject and PDF | generated a 5-card `Deck: Biology`, revealed an answer, rated `Good`, saw `Next review in 1 day.`, then rated the other cards (`Again`, `Again`, `Good`, `Good`) |
+| Browser flow: history and mastery | Same setup | review history listed all 5 reviews with ratings and deck names; deck showed `0 due now`; dashboard showed `Biology | Quiz 2/5 - good reviews 3/5 - 0 cards due | 50%` under Weak topics and `Cards due today: 0` |
+| Secret in browser | `localStorage` and `sessionStorage` | empty |
+
+### Phase 6 features
+
+| Feature | Status | Notes |
+|---|---|---|
+| Flashcard deck generation | Verified | Fill-the-blank cards from verbatim document sentences, scoped by chosen documents or a subject; 5 to 50 cards; deterministic for the same request |
+| Manual cards | Verified | Add a card with your own question and answer; delete a card (its reviews go with it) |
+| SM-2 scheduling | Verified | Unit tests cover the first interval, the 6-day step, interval growth by ease, ease changes, a failure reset and the 1.3 ease floor |
+| Review history | Verified | Every review stores the rating, interval, ease and due date; history shows card, deck, rating, time and next interval |
+| Daily review queue | Verified | Due cards across all decks, oldest due first, limited and ordered by `due_at` |
+| Weak-topic list | Verified | Mastery per subject from quiz answers and successful reviews; sorted weakest first; dashboard lists topics below 60% with evidence counts |
+| Cards due today | Verified | Sum of due cards across the user's decks |
+| AI-written flashcards | Missing | Only extractive generation is built; no provider is used |
+| Adaptive quiz difficulty | Missing | Not built; quizzes keep a fixed count |
 
 ## Phase 5 test evidence (ran 19 December 2026)
 
@@ -28,7 +54,7 @@ Status as of 19 December 2026, after the master brief's Phase 5. The new React f
 | Quiz screens | Verified | Generate form, question cards, result view with explanations and source pages, saved list with stats, delete |
 | Real quiz stats on the dashboard | Verified | Average of the best score per quiz and the number of saved attempts |
 | AI-written quiz questions | Missing | Only extractive generation is built; no provider is used |
-| Flashcards and spaced repetition | Missing | Phase 6 |
+| Flashcards and spaced repetition | Done in Phase 6 | See the Phase 6 evidence above |
 
 ## Phase 4 test evidence (ran 19 December 2026)
 
@@ -175,7 +201,8 @@ Test runner output: `66 passed` in each of the three runs (log: `/tmp/studypilot
 | Documents (upload, status, rename, delete, reprocess, summary) | Verified | Browser-tested; processing status polls until the job finishes |
 | Subjects (create, rename, delete) | Verified | Browser-tested |
 | Quizzes (generate, take, score, history) | Verified | Browser-tested; extractive generation from ready documents; attempts saved |
-| Flashcards | Missing | Later phase |
+| Flashcards with SM-2 reviews | Verified | Browser-tested; deck generation, review queue, history and weak topics |
+| Mastery per subject | Verified | Combines quiz answers and reviews; shown on the dashboard |
 | Accessibility | Partial | Labels and landmarks exist; no full audit |
 
 ### Legacy prototype (`index.html`)
@@ -206,6 +233,6 @@ Test runner output: `66 passed` in each of the three runs (log: `/tmp/studypilot
 
 ## D. Next actions
 
-1. Phase 6: flashcards and mastery on top of the existing subjects, documents and quiz attempts (SM-2 scheduling, weak-topic list).
+1. Phase 7: the premium shell and design system (tokens, command palette, notifications, skeletons, light/dark) from the roadmap.
 2. Verify adapters against at least one live provider key when available (mock transport is not a live check). Move rate limits/breaker to a shared store before running several API workers.
 3. Report numbers (`96.8%`, `3.2%`, `0.94 s`) are still unmeasured. Relabel them as targets now, and replace them with real evaluation output in Phase 8.

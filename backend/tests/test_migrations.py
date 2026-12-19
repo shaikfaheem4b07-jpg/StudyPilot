@@ -43,7 +43,17 @@ PHASE5_TABLES = {
     "quiz_attempts",
     "quiz_answers",
 }
-APP_TABLES = {"users", "profiles", "sessions", "subjects", "audit_logs"} | PHASE2_TABLES | PHASE5_TABLES
+PHASE6_TABLES = {
+    "flashcard_decks",
+    "flashcards",
+    "flashcard_reviews",
+}
+APP_TABLES = (
+    {"users", "profiles", "sessions", "subjects", "audit_logs"}
+    | PHASE2_TABLES
+    | PHASE5_TABLES
+    | PHASE6_TABLES
+)
 DIMS = (384, 768, 1024, 1536, 3072)
 INDEXED = (384, 768, 1024, 1536)
 
@@ -69,11 +79,12 @@ def test_migrations_downgrade_to_base_and_upgrade_again(database_url):
 
 
 def test_migrations_downgrade_one_revision_and_upgrade_again(database_url):
-    """One step down from head removes only the Phase 5 quiz tables."""
+    """One step down from head removes only the Phase 6 flashcard tables."""
     try:
         run_migrations("downgrade", "-1")
         tables = _tables(database_url)
-        assert not (PHASE5_TABLES & tables)
+        assert not (PHASE6_TABLES & tables)
+        assert PHASE5_TABLES <= tables
         assert PHASE2_TABLES <= tables
         assert "chunk_vectors" not in tables
     finally:
@@ -82,14 +93,29 @@ def test_migrations_downgrade_one_revision_and_upgrade_again(database_url):
     assert "chunk_vectors" not in _tables(database_url)
 
 
-def test_migrations_downgrade_two_revisions_restores_phase1_vectors(database_url):
-    """Two steps down lands on Phase 1: the old chunk_vectors table is back and
-    the Phase 2 and Phase 5 tables are gone."""
+def test_migrations_downgrade_two_revisions_and_upgrade_again(database_url):
+    """Two steps down removes the Phase 5 and Phase 6 tables and keeps Phase 2."""
     try:
         run_migrations("downgrade", "-2")
         tables = _tables(database_url)
+        assert not (PHASE5_TABLES & tables)
+        assert not (PHASE6_TABLES & tables)
+        assert PHASE2_TABLES <= tables
+        assert "chunk_vectors" not in tables
+    finally:
+        run_migrations("upgrade", "head")
+    assert APP_TABLES <= _tables(database_url)
+
+
+def test_migrations_downgrade_three_revisions_restores_phase1_vectors(database_url):
+    """Three steps down lands on Phase 1: the old chunk_vectors table is back and
+    the Phase 2, Phase 5 and Phase 6 tables are gone."""
+    try:
+        run_migrations("downgrade", "-3")
+        tables = _tables(database_url)
         assert not (PHASE2_TABLES - PHASE1_TABLES) & tables
         assert not (PHASE5_TABLES & tables)
+        assert not (PHASE6_TABLES & tables)
         assert "chunk_vectors" in tables
         assert "ai_provider_profiles" not in tables
         assert "ai_runs" not in tables

@@ -290,6 +290,128 @@ class QuizAttemptOut(BaseModel):
     results: list[QuizResultOut]
 
 
+# ---------- Flashcards ----------
+
+
+class DeckGenerateRequest(BaseModel):
+    title: str | None = Field(default=None, max_length=200)
+    document_ids: list[uuid.UUID] = Field(default_factory=list, max_length=20)
+    subject_id: uuid.UUID | None = None
+    card_count: int = Field(default=10, ge=5, le=50)
+
+    @field_validator("title")
+    @classmethod
+    def _clean_title(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return value.strip() or None
+
+
+class CardCreateRequest(BaseModel):
+    front: str = Field(min_length=1, max_length=500)
+    back: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("front", "back")
+    @classmethod
+    def _clean_text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("This field cannot be empty.")
+        return value
+
+
+class FlashcardOut(BaseModel):
+    id: uuid.UUID
+    front: str
+    back: str
+    document_id: uuid.UUID | None
+    filename: str | None
+    page: int | None
+    snippet: str | None
+    ease_factor: float
+    interval_days: int
+    repetitions: int
+    lapses: int
+    due_at: datetime
+    last_reviewed_at: datetime | None
+
+
+class DeckOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    subject_id: uuid.UUID | None
+    document_ids: list[uuid.UUID]
+    created_at: datetime
+    cards_total: int
+    due_count: int
+
+
+class DeckDetailOut(DeckOut):
+    cards: list[FlashcardOut]
+
+
+class DeckListOut(BaseModel):
+    items: list[DeckOut]
+    total: int
+
+
+class QueueCardOut(FlashcardOut):
+    deck_id: uuid.UUID
+    deck_title: str
+
+
+class ReviewQueueOut(BaseModel):
+    items: list[QueueCardOut]
+    total: int
+
+
+class ReviewRequest(BaseModel):
+    quality: int = Field(ge=0, le=5)
+
+
+class ReviewOut(BaseModel):
+    id: uuid.UUID
+    card_id: uuid.UUID
+    deck_id: uuid.UUID
+    deck_title: str
+    front: str
+    rating: int
+    reviewed_at: datetime
+    interval_days: int
+    ease_factor: float
+    due_at: datetime
+
+
+class ReviewHistoryOut(BaseModel):
+    items: list[ReviewOut]
+    total: int
+
+
+class CardReviewOut(BaseModel):
+    card: FlashcardOut
+    review: ReviewOut
+
+
+class MasteryItemOut(BaseModel):
+    subject_id: uuid.UUID | None
+    subject_name: str
+    quiz_attempts: int
+    quiz_correct: int
+    quiz_total: int
+    quiz_percent: int | None
+    reviews: int
+    review_successes: int
+    review_lapses: int
+    cards_total: int
+    cards_due: int
+    mastery_percent: int | None
+
+
+class MasteryOut(BaseModel):
+    items: list[MasteryItemOut]
+    threshold: int
+
+
 # ---------- Conversations / chat ----------
 
 

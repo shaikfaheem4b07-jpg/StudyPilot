@@ -23,6 +23,8 @@ labelled **extractive mode** and quotes document sentences.
 | RAG | `app/rag/*` | Per-dimension vector tables (384/768/1024/1536/3072), hybrid retrieval (vector + keyword, RRF) across every embedding space in the selected documents, relevance gate, citation validation, extractive fallback |
 | Chat | `POST/GET/PATCH/DELETE /api/v1/conversations`, `POST .../messages` (SSE) | Persisted conversations and messages. Provider path streams `meta`, `token`, `done` or `meta`, `error`; assistant message stores the cleaned text and validated citations |
 | Quizzes | `POST/GET/DELETE /api/v1/quizzes`, `POST /api/v1/quizzes/{id}/attempts` | Extractive fill-the-blank questions built from ready document pages. Questions never return the answer key; the server scores each attempt and returns the correct option, explanation, file and page. Attempts and scores are stored |
+| Flashcards | `POST/GET/DELETE /api/v1/flashcards/decks`, `POST .../cards`, `DELETE .../cards/{id}`, `GET /api/v1/flashcards/queue`, `POST /api/v1/flashcards/cards/{id}/reviews`, `GET /api/v1/flashcards/history` | Decks generated from ready document pages plus manual cards. Each card keeps SM-2 state (ease, interval, repetitions, lapses, due date). The queue returns only due cards, and every review is stored |
+| Mastery | `GET /api/v1/mastery` | Per subject: quiz answers, review outcomes, cards due and a mastery percentage (correct quiz answers plus reviews rated 3 or more, over all evidence). Weak topics sort first |
 | Search | `GET /api/v1/search` | Hybrid search across the user's ready documents using each document's embedding space |
 | Health | `GET /health`, `GET /health/ready` | Readiness checks the database and storage; reports whether pgvector is active |
 
@@ -163,6 +165,9 @@ Provider tests use `httpx.MockTransport`; they never call a real provider:
 - `tests/test_quizzes.py`: extractive generation, hidden answer key,
   deterministic output, scoring, answer validation, ownership, subject scope,
   honest failures and document/quiz deletion behaviour.
+- `tests/test_flashcards.py`: SM-2 steps and floor, deck generation, manual
+  cards, the due queue, review history, ownership, deck cascade and the mastery
+  calculation.
 
 ## Migrations
 
@@ -170,6 +175,7 @@ Provider tests use `httpx.MockTransport`; they never call a real provider:
 - `migrations/versions/0002_phase1_documents_rag.py`: embedding_spaces, documents, document_pages, document_chunks, chunk_vectors, processing_jobs, conversations, conversation_documents, messages
 - `migrations/versions/0003_phase2_ai.py`: ai_provider_profiles, ai_runs, `embedding_spaces.profile_id`, `documents.embedding_model/embedding_dim`, `processing_jobs.params`, per-dimension vector tables (replaces `chunk_vectors`)
 - `migrations/versions/0004_phase5_quizzes.py`: quizzes, quiz_questions, quiz_attempts, quiz_answers
+- `migrations/versions/0005_phase6_flashcards.py`: flashcard_decks, flashcards, flashcard_reviews
 
 The vector column types are `vector(dim)` (plus HNSW index for dims ≤ 1536)
 only when the database is PostgreSQL **and** `PGVECTOR_ENABLED=true`.
@@ -194,7 +200,10 @@ an API key; the key field is write-only, and the two legacy
 `studypilot_gemini_*` keys are deleted on start.
 
 Screens: dashboard, AI providers, subjects, documents (upload and processing
-status, rename, delete, reprocess, extractive summary), chat and quizzes. Chat
+status, rename, delete, reprocess, extractive summary), chat, quizzes and
+flashcards. The dashboard shows the quiz average, cards due today and weak
+topics from `/api/v1/mastery`. Flashcards include the review queue, SM-2
+ratings, deck generation, manual cards and review history. Chat
 reads the SSE stream from `POST /api/v1/conversations/{id}/messages` with
 `fetch` and shows the server citations. The small SSE parser is in
 `src/lib/sse.ts` and has its own tests. The quiz page builds a quiz from the

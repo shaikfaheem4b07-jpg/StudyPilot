@@ -514,6 +514,82 @@ class QuizAnswer(Base):
     is_correct: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
 
+class FlashcardDeck(Base):
+    __tablename__ = "flashcard_decks"
+    __table_args__ = (
+        CheckConstraint("card_count >= 1", name="ck_flashcard_decks_card_count"),
+        Index("ix_flashcard_decks_owner_created", "owner_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=uuid.uuid4)
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    subject_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("subjects.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    document_ids: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    card_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+
+class Flashcard(Base):
+    __tablename__ = "flashcards"
+    __table_args__ = (
+        CheckConstraint("ease_factor >= 1.3", name="ck_flashcards_ease"),
+        CheckConstraint("interval_days >= 0", name="ck_flashcards_interval"),
+        CheckConstraint("repetitions >= 0", name="ck_flashcards_repetitions"),
+        CheckConstraint("lapses >= 0", name="ck_flashcards_lapses"),
+        Index("ix_flashcards_owner_due", "owner_id", "due_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=uuid.uuid4)
+    deck_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("flashcard_decks.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    front: Mapped[str] = mapped_column(Text, nullable=False)
+    back: Mapped[str] = mapped_column(Text, nullable=False)
+    document_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID, ForeignKey("documents.id", ondelete="SET NULL"), nullable=True
+    )
+    filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    page: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    snippet: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ease_factor: Mapped[float] = mapped_column(Float, nullable=False, default=2.5)
+    interval_days: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    repetitions: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    lapses: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    due_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow, index=True)
+    last_reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+
+
+class FlashcardReview(Base):
+    __tablename__ = "flashcard_reviews"
+    __table_args__ = (
+        CheckConstraint("rating >= 0 AND rating <= 5", name="ck_flashcard_reviews_rating"),
+        Index("ix_flashcard_reviews_owner_reviewed", "owner_id", "reviewed_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(GUID, primary_key=True, default=uuid.uuid4)
+    card_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("flashcards.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    owner_id: Mapped[uuid.UUID] = mapped_column(
+        GUID, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    rating: Mapped[int] = mapped_column(Integer, nullable=False)
+    interval_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    ease_factor: Mapped[float] = mapped_column(Float, nullable=False)
+    due_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
+
+
 class Message(Base):
     __tablename__ = "messages"
     __table_args__ = (

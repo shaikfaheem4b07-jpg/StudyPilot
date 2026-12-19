@@ -31,6 +31,10 @@ def test_second_user_walk_gets_404_for_every_owned_route(app):
     quiz = client_a.post(
         "/api/v1/quizzes", json={"document_ids": [doc["id"]], "question_count": 3}
     ).json()
+    deck = client_a.post(
+        "/api/v1/flashcards/decks", json={"document_ids": [doc["id"]], "card_count": 5}
+    ).json()
+    card_id = deck["cards"][0]["id"]
 
     client_b = new_client(app)
     register_user(client_b, email="bob@example.com")
@@ -58,6 +62,16 @@ def test_second_user_walk_gets_404_for_every_owned_route(app):
             {"answers": [{"question_id": quiz["questions"][0]["id"], "selected_index": 0}]},
         ),
         ("POST", "/api/v1/quizzes", {"document_ids": [doc["id"]], "question_count": 3}),
+        ("GET", f"/api/v1/flashcards/decks/{deck['id']}", None),
+        ("DELETE", f"/api/v1/flashcards/decks/{deck['id']}", None),
+        (
+            "POST",
+            f"/api/v1/flashcards/decks/{deck['id']}/cards",
+            {"front": "Stolen", "back": "Card"},
+        ),
+        ("DELETE", f"/api/v1/flashcards/decks/{deck['id']}/cards/{card_id}", None),
+        ("POST", f"/api/v1/flashcards/cards/{card_id}/reviews", {"quality": 4}),
+        ("POST", "/api/v1/flashcards/decks", {"document_ids": [doc["id"]], "card_count": 5}),
         ("GET", "/api/v1/search", None),
     ]
     for method, url, payload in owned_routes:
@@ -91,6 +105,10 @@ def test_second_user_walk_gets_404_for_every_owned_route(app):
     assert [item["id"] for item in conversation_items] == [own_conversation["id"]]
     assert client_b.get("/api/v1/search", params={"q": "round robin"}).json()["hits"] == []
     assert client_b.get("/api/v1/quizzes").json()["items"] == []
+    assert client_b.get("/api/v1/flashcards/decks").json()["items"] == []
+    assert client_b.get("/api/v1/flashcards/queue").json()["items"] == []
+    assert client_b.get("/api/v1/flashcards/history").json()["items"] == []
+    assert client_b.get("/api/v1/mastery").json()["items"] == []
 
     # Alice still has everything intact.
     assert client_a.get(f"/api/v1/documents/{doc['id']}").json()["status"] == "ready"

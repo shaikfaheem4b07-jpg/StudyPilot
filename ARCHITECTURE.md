@@ -1,6 +1,6 @@
 # ARCHITECTURE.md: StudyPilot AI
 
-## 1. Current architecture (as built, Phase 5)
+## 1. Current architecture (as built, Phase 6)
 
 ```mermaid
 flowchart LR
@@ -18,6 +18,10 @@ flowchart LR
 - `backend/app/assessment/` builds fill-the-blank quizzes from verbatim
   document sentences. The answer key stays on the server; attempts and scores
   are stored in `quiz_attempts` and `quiz_answers`.
+- `backend/app/study/` builds flashcard decks from the same sentences and
+  schedules reviews with SM-2 (`sm2.py`). `flashcard_reviews` keeps the review
+  history; `/api/v1/mastery` combines quiz answers and successful reviews per
+  subject.
 - The backend owns auth, data and provider keys. Keys are encrypted at rest and
   never sent to the browser.
 - `index.html` remains a static demo page with sample answers only. It stores

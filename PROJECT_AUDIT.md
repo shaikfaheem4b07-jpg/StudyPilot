@@ -96,7 +96,8 @@ a profile, with empty browser storage. No live vendor API was called.
 - Chat (streamed answers and citations), document upload, subject screens,
   quizzes with saved scores and real quiz stats on the dashboard are now in
   the new frontend and were checked in a browser against a local mock provider.
-- Flashcards and spaced repetition are not built (Phase 6).
+- Flashcards, SM-2 reviews, the daily queue, review history and a weak-topic
+  list are now built and were checked in a browser (Phase 6).
 - Report/poster numbers remain unmeasured and hard-coded.
 - The new frontend's provider test used a local mock provider, not a live vendor API.
 

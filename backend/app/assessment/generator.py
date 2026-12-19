@@ -77,7 +77,7 @@ def _keywords(text: str) -> list[str]:
     return [word for word in WORD_RE.findall(text) if word.lower() not in STOPWORDS]
 
 
-def _select_documents(
+def select_ready_documents(
     db: Session,
     owner_id: uuid.UUID,
     document_ids: list[uuid.UUID],
@@ -113,7 +113,7 @@ def _select_documents(
     return documents
 
 
-def _candidates(db: Session, documents: list[Document]) -> list[Candidate]:
+def collect_candidates(db: Session, documents: list[Document]) -> list[Candidate]:
     document_ids = [document.id for document in documents]
     filenames = {document.id: document.filename for document in documents}
     pages = db.execute(
@@ -212,8 +212,8 @@ def generate_quiz(
             f"Choose between {MIN_QUESTIONS} and {MAX_QUESTIONS} questions.",
         )
 
-    documents = _select_documents(db, owner_id, document_ids, subject_id)
-    candidates = _candidates(db, documents)
+    documents = select_ready_documents(db, owner_id, document_ids, subject_id)
+    candidates = collect_candidates(db, documents)
     if len(candidates) < MIN_QUESTIONS:
         raise AppError(
             422,

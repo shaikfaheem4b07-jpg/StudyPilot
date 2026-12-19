@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { api, ApiError, fetchReady } from '../lib/api'
-import type { AiProfile, Quiz, ReadyStatus, User } from '../lib/types'
+import type { AiProfile, Mastery, Quiz, ReadyStatus, User } from '../lib/types'
 
 export function DashboardPage() {
   const { user, refresh } = useAuth()
   const [profiles, setProfiles] = useState<AiProfile[]>([])
   const [quizzes, setQuizzes] = useState<Quiz[]>([])
+  const [mastery, setMastery] = useState<Mastery | null>(null)
+  const [dueCards, setDueCards] = useState(0)
   const [ready, setReady] = useState<ReadyStatus | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [displayName, setDisplayName] = useState(user?.display_name ?? '')
@@ -18,14 +20,18 @@ export function DashboardPage() {
   const load = useCallback(async () => {
     setLoadError(null)
     try {
-      const [list, status, quizList] = await Promise.all([
+      const [list, status, quizList, masteryResult, deckList] = await Promise.all([
         api.listProfiles(),
         fetchReady(),
         api.listQuizzes(),
+        api.mastery(),
+        api.listDecks(),
       ])
       setProfiles(list.items)
       setReady(status)
       setQuizzes(quizList.items)
+      setMastery(masteryResult)
+      setDueCards(deckList.items.reduce((total, deck) => total + deck.due_count, 0))
     } catch (err) {
       setLoadError(err instanceof ApiError ? err.message : 'Could not load your dashboard.')
     }
@@ -63,6 +69,10 @@ export function DashboardPage() {
     .map((quiz) => quiz.stats.best_percent)
     .filter((value): value is number => value !== null)
   const quizAverage = scored.length > 0 ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : null
+  const weakTopics =
+    mastery?.items.filter(
+      (item) => item.mastery_percent !== null && item.mastery_percent < mastery.threshold,
+    ) ?? []
 
   return (
     <div className="space-y-6">
@@ -80,7 +90,7 @@ export function DashboardPage() {
         </div>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Account summary">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Account summary">
         <div className="card">
           <p className="text-xs uppercase tracking-wide text-muted">Account</p>
           <p className="mt-2 truncate text-sm font-semibold text-white">{user?.email}</p>
@@ -108,6 +118,15 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="card">
+          <p className="text-xs uppercase tracking-wide text-muted">Cards due today</p>
+          <p className="mt-2 text-2xl font-bold text-white">{dueCards}</p>
+          <p className="mt-1 text-xs text-muted">
+            <Link to="/flashcards" className="font-medium text-cyan hover:underline">
+              Review flashcards
+            </Link>
+          </p>
+        </div>
+        <div className="card">
           <p className="text-xs uppercase tracking-wide text-muted">Chat mode</p>
           <p className="mt-2 text-sm font-semibold text-white">
             {hasChatDefault ? 'Your default AI provider' : hasAnyProvider ? 'No default chat profile set' : 'Extractive mode'}
@@ -118,6 +137,41 @@ export function DashboardPage() {
               : 'Without a provider, answers quote sentences from your documents. Keys are never stored in this browser.'}
           </p>
         </div>
+      </section>
+
+      <section className="card" aria-label="Weak topics">
+        <h2 className="text-lg font-semibold text-white">Weak topics</h2>
+        <p className="mt-1 text-xs text-muted">
+          Mastery compares correct quiz answers with reviews rated Hard, Good or Easy. Below{' '}
+          {mastery?.threshold ?? 60}% counts as weak.
+        </p>
+        {mastery === null ? (
+          <p className="mt-3 text-sm text-muted">Loading mastery...</p>
+        ) : weakTopics.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">
+            No weak topics yet. Take a quiz or review cards to collect evidence.
+          </p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {weakTopics.map((item) => (
+              <li
+                key={item.subject_id ?? 'none'}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-white">{item.subject_name}</p>
+                  <p className="text-xs text-muted">
+                    Quiz {item.quiz_correct}/{item.quiz_total} - good reviews{' '}
+                    {item.review_successes}/{item.reviews} - {item.cards_due} cards due
+                  </p>
+                </div>
+                <span className="badge border-amber-500/40 text-amber-200">
+                  {item.mastery_percent}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="card" aria-label="Backend status">

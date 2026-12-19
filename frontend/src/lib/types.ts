@@ -297,6 +297,94 @@ export interface QuizAttempt {
   results: QuizResult[]
 }
 
+export interface Flashcard {
+  id: string
+  front: string
+  back: string
+  document_id: string | null
+  filename: string | null
+  page: number | null
+  snippet: string | null
+  ease_factor: number
+  interval_days: number
+  repetitions: number
+  lapses: number
+  due_at: string
+  last_reviewed_at: string | null
+}
+
+export interface Deck {
+  id: string
+  title: string
+  subject_id: string | null
+  document_ids: string[]
+  created_at: string
+  cards_total: number
+  due_count: number
+}
+
+export interface DeckDetail extends Deck {
+  cards: Flashcard[]
+}
+
+export interface DeckList {
+  items: Deck[]
+  total: number
+}
+
+export interface QueueCard extends Flashcard {
+  deck_id: string
+  deck_title: string
+}
+
+export interface ReviewQueue {
+  items: QueueCard[]
+  total: number
+}
+
+export interface FlashcardReview {
+  id: string
+  card_id: string
+  deck_id: string
+  deck_title: string
+  front: string
+  rating: number
+  reviewed_at: string
+  interval_days: number
+  ease_factor: number
+  due_at: string
+}
+
+export interface ReviewHistory {
+  items: FlashcardReview[]
+  total: number
+}
+
+export interface CardReview {
+  card: Flashcard
+  review: FlashcardReview
+}
+
+export interface MasteryItem {
+  subject_id: string | null
+  subject_name: string
+  quiz_attempts: number
+  quiz_correct: number
+  quiz_total: number
+  quiz_percent: number | null
+  reviews: number
+  review_successes: number
+  review_lapses: number
+  cards_total: number
+  cards_due: number
+  mastery_percent: number | null
+}
+
+export interface Mastery {
+  items: MasteryItem[]
+  threshold: number
+}
+
 export interface ChatStreamHandlers {
   onMeta?: (meta: ChatStreamMeta) => void
   onToken?: (text: string) => void

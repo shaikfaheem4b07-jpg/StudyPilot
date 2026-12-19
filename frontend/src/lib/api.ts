@@ -13,11 +13,18 @@ import type {
   Conversation,
   ConversationDetail,
   ConversationList,
+  CardReview,
+  DeckDetail,
+  DeckList,
   DocumentDetail,
+  DocumentList,
+  Flashcard,
+  Mastery,
   QuizAttempt,
   QuizDetail,
   QuizList,
-  DocumentList,
+  ReviewHistory,
+  ReviewQueue,
   PageContent,
   ReadyStatus,
   StudyDocument,
@@ -291,6 +298,43 @@ export const api = {
       method: 'POST',
       body: jsonBody({ answers }),
     }),
+
+  // ---- flashcards / mastery ----
+  listDecks: () => request<DeckList>('/flashcards/decks'),
+  createDeck: (input: {
+    title?: string | null
+    document_ids?: string[]
+    subject_id?: string | null
+    card_count?: number
+  }) =>
+    request<DeckDetail>('/flashcards/decks', {
+      method: 'POST',
+      body: jsonBody({
+        title: input.title || null,
+        document_ids: input.document_ids ?? [],
+        subject_id: input.subject_id || null,
+        card_count: input.card_count ?? 10,
+      }),
+    }),
+  getDeck: (id: string) => request<DeckDetail>(`/flashcards/decks/${idPath(id)}`),
+  deleteDeck: (id: string) => request<void>(`/flashcards/decks/${idPath(id)}`, { method: 'DELETE' }),
+  addCard: (deckId: string, input: { front: string; back: string }) =>
+    request<Flashcard>(`/flashcards/decks/${idPath(deckId)}/cards`, {
+      method: 'POST',
+      body: jsonBody(input),
+    }),
+  deleteCard: (deckId: string, cardId: string) =>
+    request<void>(`/flashcards/decks/${idPath(deckId)}/cards/${idPath(cardId)}`, {
+      method: 'DELETE',
+    }),
+  reviewQueue: (limit = 20) => request<ReviewQueue>(`/flashcards/queue?limit=${limit}`),
+  reviewCard: (cardId: string, quality: number) =>
+    request<CardReview>(`/flashcards/cards/${idPath(cardId)}/reviews`, {
+      method: 'POST',
+      body: jsonBody({ quality }),
+    }),
+  reviewHistory: (limit = 50) => request<ReviewHistory>(`/flashcards/history?limit=${limit}`),
+  mastery: () => request<Mastery>('/mastery'),
 
   streamMessage,
 }

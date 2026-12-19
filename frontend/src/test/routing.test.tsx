@@ -42,6 +42,8 @@ beforeEach(() => {
   vi.spyOn(api, 'logout').mockResolvedValue(undefined)
   vi.spyOn(api, 'listProfiles').mockResolvedValue({ items: [], total: 0 })
   vi.spyOn(api, 'listQuizzes').mockResolvedValue({ items: [], total: 0 })
+  vi.spyOn(api, 'listDecks').mockResolvedValue({ items: [], total: 0 })
+  vi.spyOn(api, 'mastery').mockResolvedValue({ items: [], threshold: 60 })
   vi.spyOn(api, 'adapters').mockResolvedValue([])
 })
 

@@ -21,7 +21,9 @@ from app.routers import (
     auth,
     conversations,
     documents,
+    flashcards,
     health,
+    mastery,
     profile,
     quizzes,
     search,
@@ -187,6 +189,8 @@ def create_app(settings: Settings | None = None, ai_transport=None) -> FastAPI:
     api_router.include_router(documents.router)
     api_router.include_router(conversations.router)
     api_router.include_router(quizzes.router)
+    api_router.include_router(flashcards.router)
+    api_router.include_router(mastery.router)
     api_router.include_router(search.router)
     app.include_router(health.router)
     app.include_router(api_router)
