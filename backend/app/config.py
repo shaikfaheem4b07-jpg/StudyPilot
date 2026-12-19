@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     session_cookie_name: str = "sp_session"
     session_ttl_hours: int = 24
     session_cookie_secure: bool | None = None
-    allowed_origins: str = "http://localhost:5173,http://localhost:3000"
+    allowed_origins: str = "http://localhost:5173,http://localhost:3000,https://mystudypilot-ai.netlify.app"
 
     login_max_failures: int = 5
     login_failure_window_seconds: int = 900
