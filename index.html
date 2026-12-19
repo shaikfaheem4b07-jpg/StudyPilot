@@ -5,7 +5,7 @@
   <script>try{var p=localStorage.getItem("studypilot_theme")||"dark";document.documentElement.dataset.theme=p==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):p}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>StudyPilot - AI Academic Study Companion (25CS301)</title>
-  <meta name="description" content="StudyPilot is an AI study companion for Artificial Intelligence (25CS301): Socratic tutoring, notes-grounded answers, quizzes and exam cram, powered by Google Gemini.">
+  <meta name="description" content="StudyPilot is an AI study companion for Artificial Intelligence (25CS301). This legacy page is demo mode only; live AI runs in the StudyPilot web app.">
   <meta name="theme-color" content="#0f172a">
   <link rel="canonical" href="https://studyaipilot.netlify.app/">
   <meta property="og:type" content="website">
@@ -219,27 +219,9 @@ mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;tran
   <ul id="sp-pal-list" role="listbox"></ul><div class="sp-hint">↑↓ navigate · Enter select · Esc close</div></div></div>
 
 
-  <!-- ================= TOP NOTIFICATION / API STATUS BAR ================= -->
+  <!-- Demo mode notice. Live AI providers are configured server-side in the new StudyPilot app. -->
   <div id="api-status-bar" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-b border-indigo-500/30 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2.5 z-50">
-    <div class="flex items-center gap-2.5">
-      <span id="api-dot" class="flex h-2.5 w-2.5 relative">
-        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
-      </span>
-      <span id="api-status-label" class="text-slate-300 font-medium">
-        Gemini Engine: <span class="text-amber-400 font-bold" id="engine-status-text">Ready for API Key (Offline Fallback Ready)</span>
-      </span>
-      <span class="hidden md:inline text-slate-500">• Powered by Google Generative AI (Model: <span id="current-model-tag" class="text-indigo-300 font-mono">gemini-2.5-flash</span>)</span>
-    </div>
-    <div class="flex items-center gap-2">
-      <button onclick="openApiKeyModal()" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg shadow-sm flex items-center gap-1.5 transition text-xs">
-        <i class="ph ph-key text-sm"></i>
-        <span id="api-key-btn-label">Connect Gemini API Key</span>
-      </button>
-      <button onclick="testActiveKey()" id="quick-test-btn" class="hidden px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition text-xs">
-        <i class="ph ph-lightning"></i> Test
-      </button>
-    </div>
+    <span class="text-slate-300 font-medium">Demo mode: this page uses sample answers only. AI provider keys are never stored in this browser. Sign in to the StudyPilot web app to add a provider on the server.</span>
   </div>
 
   <!-- ================= ACADEMIC HEADER & NAVIGATION ================= -->
@@ -287,83 +269,6 @@ mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;tran
   <!-- Toast Notification Container -->
   <div id="toast-shelf" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- ================= MODAL: GEMINI API KEY SETUP ================= -->
-  <div id="api-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-        <div class="flex items-center gap-2.5">
-          <div class="p-2 rounded-lg bg-indigo-500/20 text-indigo-400">
-            <i class="ph ph-key text-xl"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-base text-white">Google Gemini API Configuration</h3>
-            <p class="text-xs text-slate-400">Direct connection to Google's official Gemini models</p>
-          </div>
-        </div>
-        <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
-          <i class="ph ph-x text-lg"></i>
-        </button>
-      </div>
-
-      <div class="my-4 space-y-4 text-xs text-slate-300">
-        <!-- 30-Second Guide -->
-        <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-slate-400 leading-relaxed">
-          <div class="font-semibold text-slate-200 mb-1 flex items-center gap-1.5">
-            <i class="ph ph-info text-indigo-400"></i> How to get your free key in 30 seconds:
-          </div>
-          <ol class="list-decimal list-inside space-y-1 text-[11px] text-slate-300">
-            <li>Visit <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-indigo-400 underline font-semibold hover:text-indigo-300">Google AI Studio (aistudio.google.com)</a></li>
-            <li>Sign in with any Google account & click <strong>"Create API Key"</strong> (No credit card needed).</li>
-            <li>Paste your key below (Starts with <code class="text-indigo-300">AIzaSy...</code>) and click <strong>"Save & Connect"</strong>.</li>
-          </ol>
-        </div>
-
-        <!-- Key Input Field -->
-        <div>
-          <label class="block font-semibold text-slate-200 mb-1.5">Enter Gemini API Key:</label>
-          <div class="relative">
-            <input 
-              type="password" 
-              id="gemini-key-input" 
-              placeholder="AIzaSy..." 
-              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-mono pr-10"
-            />
-            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-2.5 text-slate-400 hover:text-white">
-              <i id="toggle-eye-icon" class="ph ph-eye text-base"></i>
-            </button>
-          </div>
-          <p class="text-[10px] text-slate-500 mt-1">Stored securely only in your browser's <code class="text-slate-400">localStorage</code>. It is sent directly to Google's API.</p>
-        </div>
-
-        <!-- Target Model Selector -->
-        <div>
-          <label class="block font-semibold text-slate-200 mb-1.5">Choose Gemini Model:</label>
-          <select id="gemini-model-select" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
-            <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Fast, latest, recommended for AI tutoring)</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro (High reasoning depth for complex proofs &amp; math)</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Lightweight &amp; high throughput)</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="flex items-center justify-between pt-3 border-t border-slate-800 gap-2">
-        <button onclick="clearSavedKey()" class="px-3 py-2 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl transition">
-          Clear Key
-        </button>
-        <div class="flex items-center gap-2">
-          <button onclick="closeApiKeyModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium rounded-xl transition">
-            Cancel
-          </button>
-          <button onclick="saveApiKey()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition shadow flex items-center gap-1.5">
-            <i class="ph ph-check"></i>
-            Save & Connect
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- ================= TAB 1: AI STUDY CHATBOT & KNOWLEDGE ENGINE ================= -->
   
 <main id="tab-landing" class="tab-section hidden flex-1 w-full relative overflow-hidden">
@@ -375,7 +280,7 @@ mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;tran
   <section class="relative max-w-4xl mx-auto px-5 pt-16 pb-14 text-center">
     <p class="rv inline-block text-xs px-3 py-1 rounded-full glass mb-5" style="color:var(--cy)">AI study companion for Artificial Intelligence</p>
     <h1 class="rv text-4xl sm:text-6xl font-black tracking-tight leading-[1.05]" style="--i:1">Learn smarter.<br><span class="grad">Think deeper.</span> Achieve more.</h1>
-    <p class="rv mt-5 text-base sm:text-lg max-w-2xl mx-auto" style="--i:2;color:var(--mut)">Ask questions, ground answers in your own lecture notes, and test yourself with generated quizzes. Works instantly in demo mode; add a free Gemini key for live answers.</p>
+    <p class="rv mt-5 text-base sm:text-lg max-w-2xl mx-auto" style="--i:2;color:var(--mut)">Ask questions, ground answers in your own lecture notes, and test yourself with generated quizzes. This page runs in demo mode only.</p>
     <div class="rv mt-8 flex flex-wrap gap-3 justify-center" style="--i:3"><button class="btn btn-pri" onclick="go('chat')"><i class="ph ph-chat-circle-text"></i> Start studying</button><button class="btn" onclick="go('quiz')"><i class="ph ph-exam"></i> Try a quiz</button><button class="btn" onclick="openPalette()"><i class="ph ph-command"></i> Press Ctrl K</button></div>
   </section>
   <section class="relative max-w-6xl mx-auto px-5 pb-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -384,7 +289,7 @@ mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;tran
     <button class="rv card2 glass" style="--i:3" onclick="go('quiz')"><i class="ph ph-exam text-2xl" style="color:var(--cy)"></i><h3 class="font-bold mt-3">Instant quizzes</h3><p class="text-sm mt-1" style="color:var(--mut)">Three-question drills with explanations and scoring.</p></button>
     <button class="rv card2 glass" style="--i:4" onclick="go('progress')"><i class="ph ph-chart-line-up text-2xl" style="color:var(--pri)"></i><h3 class="font-bold mt-3">Real progress tracking</h3><p class="text-sm mt-1" style="color:var(--mut)">Quiz results are saved on this device and summarised for you.</p></button>
     <button class="rv card2 glass" style="--i:5" onclick="go('defense')"><i class="ph ph-file-text text-2xl" style="color:var(--blu)"></i><h3 class="font-bold mt-3">Capstone report</h3><p class="text-sm mt-1" style="color:var(--mut)">Problem, method, architecture and team contributions.</p></button>
-    <button class="rv card2 glass" style="--i:6" onclick="go('settings')"><i class="ph ph-gear text-2xl" style="color:var(--cy)"></i><h3 class="font-bold mt-3">Your key, your data</h3><p class="text-sm mt-1" style="color:var(--mut)">Theme, model and API key are stored only in your browser.</p></button>
+    <button class="rv card2 glass" style="--i:6" onclick="go('settings')"><i class="ph ph-gear text-2xl" style="color:var(--cy)"></i><h3 class="font-bold mt-3">No keys in the browser</h3><p class="text-sm mt-1" style="color:var(--mut)">AI provider keys are stored encrypted on the server, never in this browser.</p></button>
   </section>
   <footer class="relative text-center text-xs pb-8" style="color:var(--mut)">StudyPilot AI · Mini-Capstone 25CS301</footer>
 </main>
@@ -398,7 +303,7 @@ mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;tran
 <main id="tab-settings" class="tab-section hidden flex-1 p-4 lg:p-8 max-w-3xl mx-auto w-full space-y-5">
   <h2 class="text-2xl font-bold">Settings</h2>
   <section class="glass rounded-2xl p-4 space-y-3"><h3 class="font-semibold">Appearance</h3><div class="flex flex-wrap gap-2" id="st-theme"></div></section>
-  <section class="glass rounded-2xl p-4 space-y-3"><h3 class="font-semibold">Gemini connection</h3><p class="text-sm" id="st-ai" style="color:var(--mut)"></p><div class="flex flex-wrap gap-2"><button class="btn btn-pri" onclick="openApiKeyModal()"><i class="ph ph-key"></i> Manage API key &amp; model</button><button class="btn" onclick="clearSavedKey();renderSettings()"><i class="ph ph-trash"></i> Remove saved key</button></div></section>
+  <section class="glass rounded-2xl p-4 space-y-3"><h3 class="font-semibold">AI connection</h3><p class="text-sm" id="st-ai" style="color:var(--mut)"></p></section>
   <section class="glass rounded-2xl p-4 space-y-3"><h3 class="font-semibold">Local data</h3><p class="text-sm" style="color:var(--mut)">Quiz history and notifications live only in this browser.</p><div class="flex flex-wrap gap-2"><button class="btn" onclick="clearAttempts()">Clear quiz history</button><button class="btn" onclick="clearN()">Clear notifications</button></div></section>
 </main>
 
@@ -438,7 +343,7 @@ mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;tran
           </label>
           <span id="rag-badge" class="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded">Optional</span>
         </div>
-        <p class="text-[11px] text-slate-400 mb-2">Paste lecture slides, algorithms, or PDF excerpts here. Gemini will answer using strictly this context.</p>
+        <p class="text-[11px] text-slate-400 mb-2">Paste lecture slides, algorithms, or PDF excerpts here. Demo answers use this context as a hint only.</p>
         <textarea id="rag-context-input" rows="3" placeholder="e.g. Paste notes on heuristic admissibility, alpha-beta cutoffs, or transformer equations..." class="w-full p-2 text-xs bg-slate-900 border border-slate-800 rounded-lg text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 font-sans"></textarea>
         <div class="flex gap-2 mt-2">
           <button onclick="loadSampleContext('a_star')" class="flex-1 py-1 px-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] rounded transition">
@@ -478,7 +383,7 @@ mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;tran
 
       <!-- Quick Session Stats -->
       <div class="mt-auto pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-        <span>Model: <strong id="active-model-lbl" class="text-slate-200">gemini-2.5-flash</strong></span>
+        <span>Answers: <strong class="text-slate-200">demo sample</strong></span>
         <span>Turns: <strong id="session-turns-lbl" class="text-indigo-300">0</strong></span>
       </div>
     </aside>
@@ -519,18 +424,15 @@ mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;tran
               </p>
               <p>I am your dedicated academic AI companion designed for <strong>Artificial Intelligence (25CS301)</strong>. I can derive algorithms, trace state-space graphs, construct step-by-step game trees, or give you personalized practice questions.</p>
               
-              <!-- First-time Notice -->
+              <!-- Demo notice -->
               <div id="welcome-key-callout" class="mt-3.5 p-3 rounded-xl bg-gradient-to-r from-indigo-950/80 to-purple-950/80 border border-indigo-500/30 text-xs">
                 <div class="flex items-start gap-2.5">
                   <i class="ph ph-sparkle text-amber-400 text-lg flex-shrink-0 mt-0.5"></i>
                   <div>
-                    <strong class="text-white block font-semibold">Ready for Real Gemini Answers?</strong>
+                    <strong class="text-white block font-semibold">Demo mode on this page</strong>
                     <span class="text-slate-300 text-[11px] leading-normal block mt-0.5">
-                      Enter your free Gemini API key to activate genuine GPT-grade reasoning. If you haven't added one yet, try clicking any prompt below to test our preloaded syllabus demonstration!
+                      This page uses sample answers and never stores an API key in your browser. Live AI with your own documents is in the StudyPilot web app after you sign in.
                     </span>
-                    <button onclick="openApiKeyModal()" class="mt-2 px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold text-[11px] transition inline-flex items-center gap-1.5 shadow">
-                      <i class="ph ph-key"></i> Add Gemini API Key
-                    </button>
                   </div>
                 </div>
               </div>
@@ -675,7 +577,7 @@ mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;tran
             </div>
             <h3 class="text-base font-bold text-white">No Active Quiz Generated</h3>
             <p class="text-xs text-slate-400 leading-relaxed">
-              Select a topic on the left or enter your own custom chapter, then click <strong>"Generate 3-Question Drill"</strong> to receive interactive multiple-choice questions evaluated by Gemini.
+              Select a topic on the left or enter your own custom chapter, then click <strong>"Generate 3-Question Drill"</strong> to try sample multiple-choice questions.
             </p>
           </div>
         </div>
@@ -990,9 +892,12 @@ mark.sp-hit{background:rgba(34,211,238,.35);color:inherit;border-radius:3px;tran
   <!-- ================= JAVASCRIPT APPLICATION CORE ================= -->
   <script>
     // Global Application State
+    // Older versions stored a Gemini key and model here. Remove them on load.
+    try {
+      localStorage.removeItem('studypilot_gemini_key');
+      localStorage.removeItem('studypilot_gemini_model');
+    } catch (e) {}
     const AppState = {
-      apiKey: localStorage.getItem('studypilot_gemini_key') || '',
-      model: (['gemini-2.5-flash','gemini-2.5-pro','gemini-2.5-flash-lite'].includes(localStorage.getItem('studypilot_gemini_model')) ? localStorage.getItem('studypilot_gemini_model') : 'gemini-2.5-flash'),
       mode: 'tutor', // 'tutor' | 'cram' | 'code' | 'rag'
       chatHistory: [],
       turnsCount: 0,
@@ -1079,122 +984,10 @@ For large projection dimensions $d_k$, the dot product $Q K^T$ grows large in ma
       }
     };
 
-    // System Instructions tailored to 25CS301 Capstone
-    const SYSTEM_INSTRUCTION = `You are StudyPilot, an authoritative, rigorous, and encouraging academic AI Study Assistant specialized for the university undergraduate course 'Artificial Intelligence' (Course Code: 25CS301).
-
-Your core objectives:
-1. Provide accurate, clear, and mathematically rigorous explanations.
-2. When explaining algorithms (such as A*, Minimax, Alpha-Beta, Hill Climbing, BFS/DFS, Forward/Backward Chaining, Transformers), always outline:
-   - The formal problem formulation and notation.
-   - The key equations (e.g., f(n) = g(n) + h(n), alpha-beta cutoff conditions, Q,K,V attention).
-   - Admissibility, consistency, time/space complexity O(...).
-   - Concrete step-by-step traces or numerical examples.
-3. If the user provides Grounding/RAG context, prioritize answering directly from that context.
-4. Format output using clean Markdown, bold headings, bullet points, and code blocks with syntax highlighting.
-5. Maintain an academic yet approachable Socratic tone.`;
-
     // Initialize Application on Load
     window.addEventListener('DOMContentLoaded', () => {
-      initApiStatus();
       updateTurnsDisplay();
     });
-
-    // Check & Render API Key Status
-    function initApiStatus() {
-      const input = document.getElementById('gemini-key-input');
-      const select = document.getElementById('gemini-model-select');
-      const engineText = document.getElementById('engine-status-text');
-      const dot = document.getElementById('api-dot');
-      const keyBtnLabel = document.getElementById('api-key-btn-label');
-      const activeModelLbl = document.getElementById('active-model-lbl');
-      const currentModelTag = document.getElementById('current-model-tag');
-      const quickTestBtn = document.getElementById('quick-test-btn');
-      const callout = document.getElementById('welcome-key-callout');
-
-      if (AppState.apiKey) {
-        input.value = AppState.apiKey;
-        select.value = AppState.model;
-        engineText.innerText = "Connected & Active (Real Gemini API)";
-        engineText.className = "text-emerald-400 font-bold";
-        dot.children[0].className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
-        dot.children[1].className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500";
-        keyBtnLabel.innerText = "Configured (Change)";
-        quickTestBtn.classList.remove('hidden');
-        if (callout) callout.classList.add('hidden');
-      } else {
-        engineText.innerText = "Offline Simulation Mode (Enter Key for Real Gemini)";
-        engineText.className = "text-amber-400 font-bold";
-        quickTestBtn.classList.add('hidden');
-        if (callout) callout.classList.remove('hidden');
-      }
-
-      activeModelLbl.innerText = AppState.model;
-      currentModelTag.innerText = AppState.model;
-    }
-
-    // Modal Handlers
-    function openApiKeyModal() {
-      document.getElementById('api-modal').classList.remove('hidden');
-      document.getElementById('gemini-key-input').focus();
-    }
-
-    function closeApiKeyModal() {
-      document.getElementById('api-modal').classList.add('hidden');
-    }
-
-    function togglePasswordVisibility() {
-      const input = document.getElementById('gemini-key-input');
-      const icon = document.getElementById('toggle-eye-icon');
-      if (input.type === 'password') {
-        input.type = 'text';
-        icon.className = 'ph ph-eye-slash text-base';
-      } else {
-        input.type = 'password';
-        icon.className = 'ph ph-eye text-base';
-      }
-    }
-
-    function saveApiKey() {
-      const keyInput = document.getElementById('gemini-key-input').value.trim();
-      const modelSelect = document.getElementById('gemini-model-select').value;
-
-      if (!keyInput) {
-        showToast("Please enter a valid Gemini API key (or use Clear Key)", "error");
-        return;
-      }
-
-      AppState.apiKey = keyInput;
-      AppState.model = modelSelect;
-      localStorage.setItem('studypilot_gemini_key', keyInput);
-      localStorage.setItem('studypilot_gemini_model', modelSelect);
-
-      initApiStatus();
-      closeApiKeyModal();
-      showToast("Gemini API key saved! Ready for live answers.", "success");
-    }
-
-    function clearSavedKey() {
-      AppState.apiKey = '';
-      localStorage.removeItem('studypilot_gemini_key');
-      document.getElementById('gemini-key-input').value = '';
-      initApiStatus();
-      closeApiKeyModal();
-      showToast("API Key removed. Fallback mode active.", "info");
-    }
-
-    async function testActiveKey() {
-      if (!AppState.apiKey) {
-        openApiKeyModal();
-        return;
-      }
-      showToast("Pinging Gemini API...", "info");
-      try {
-        const res = await callGeminiAPI("Say: 'Gemini 25CS301 connection successful!'");
-        showToast("Success! Gemini API responded correctly.", "success");
-      } catch (err) {
-        showToast("Key test failed: " + err.message, "error");
-      }
-    }
 
     // Tab Switching
     function switchTab(tabId) {
@@ -1303,79 +1096,18 @@ Your core objectives:
       sendBtn.disabled = true;
 
       try {
-        let answer = '';
-
-        if (AppState.apiKey) {
-          // Real Gemini API Call
-          const ragNotes = document.getElementById('rag-context-input').value.trim();
-          let promptPayload = userText;
-          if (ragNotes) {
-            promptPayload = `[GROUNDING CONTEXT FROM STUDENT'S NOTES]:\n${ragNotes}\n\n[STUDENT QUESTION]:\n${userText}\n\n(Instruction: Base your response primarily on the grounding context provided above where applicable).`;
-          }
-
-          if (AppState.mode === 'cram') {
-            promptPayload += "\n(Format as an ultra-high yield Exam Cram cheat-sheet with bullet points and common exam pitfalls).";
-          } else if (AppState.mode === 'code') {
-            promptPayload += "\n(Provide clear Python implementation with execution trace and time-complexity comments).";
-          }
-
-          answer = await callGeminiAPI(promptPayload);
-        } else {
-          // Intelligent Fallback Simulation
-          await new Promise(r => setTimeout(r, 800)); // slight natural pause
-          answer = getFallbackResponse(userText);
-        }
-
+        // Demo mode only: live AI answers come from the new StudyPilot web app.
+        await new Promise(r => setTimeout(r, 400));
+        const answer = getFallbackResponse(userText);
         renderBotMessage(messageId, answer);
-
       } catch (err) {
-        renderBotMessage(messageId, `**Error contacting Gemini Engine:** ${err.message}\n\n*Please verify your Gemini API key in the top bar or verify your internet connection.*`);
+        renderBotMessage(messageId, `**Demo answer failed:** ${err.message}`);
       } finally {
         sendBtn.disabled = false;
       }
     }
 
-    // Call Real Gemini API Endpoint
-    async function callGeminiAPI(userQuery) {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${AppState.model}:generateContent?key=${AppState.apiKey}`;
-
-      const payload = {
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: userQuery }]
-          }
-        ],
-        systemInstruction: {
-          parts: [{ text: SYSTEM_INSTRUCTION }]
-        },
-        generationConfig: {
-          temperature: AppState.mode === 'code' ? 0.3 : 0.7,
-          maxOutputTokens: 2048
-        }
-      };
-
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        const errorJson = await response.json().catch(() => ({}));
-        const msg = errorJson.error?.message || `HTTP ${response.status} ${response.statusText}`;
-        throw new Error(msg);
-      }
-
-      const data = await response.json();
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!text) {
-        throw new Error("No textual response returned by Gemini model.");
-      }
-      return text;
-    }
-
-    // Fallback response generator for demo without key
+    // Fallback response generator for demo mode
     function getFallbackResponse(query) {
       const q = query.toLowerCase();
       if (q.includes('a*') || q.includes('admissib') || q.includes('heuristic') || q.includes('dijkstra')) {
@@ -1394,7 +1126,7 @@ In university-level Artificial Intelligence (**25CS301**), this topic is address
 2. **Algorithmic Selection**: The choice between uninformed (BFS, DFS, Uniform Cost) and informed ($A^*$, IDA*) search is governed by the presence of domain heuristics.
 3. **Optimality Criteria**: Completeness, Time Complexity, Space Complexity, and Optimality.
 
-> **💡 Connect Real Gemini API:** To ask custom, free-form queries with live conversational reasoning, click **"Connect Gemini API Key"** in the top navigation bar!`;
+> **💡 Demo answer:** This page gives sample answers only. Live AI answers are in the StudyPilot web app after you sign in.`;
       }
     }
 
@@ -1499,7 +1231,7 @@ In university-level Artificial Intelligence (**25CS301**), this topic is address
               <i class="ph ph-speaker-high"></i> Read Aloud
             </button>
             <span>•</span>
-            <span class="text-slate-600">Model: ${AppState.model}</span>
+            <span class="text-slate-600">Demo mode</span>
           </div>
         </div>
       `;
@@ -1599,27 +1331,9 @@ In university-level Artificial Intelligence (**25CS301**), this topic is address
       `;
 
       try {
-        let quizData = null;
-
-        if (AppState.apiKey) {
-          const quizPrompt = `Generate a 3-question multiple choice test on the topic: "${topic}" for an undergraduate AI course (25CS301). Difficulty: ${difficulty}.
-Return strictly a valid JSON array of objects with no markdown fences, no surrounding commentary. Format:
-[
-  {
-    "question": "Question text here?",
-    "options": ["Option A", "Option B", "Option C", "Option D"],
-    "answerIndex": 0,
-    "explanation": "Detailed explanation of why this is correct."
-  }
-]`;
-          const rawText = await callGeminiAPI(quizPrompt);
-          const cleanJson = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
-          quizData = JSON.parse(cleanJson);
-        } else {
-          // Preloaded High-Quality Academic Fallback Quizzes
-          await new Promise(r => setTimeout(r, 600));
-          quizData = getFallbackQuiz(topic);
-        }
+        // Demo mode only: preloaded academic quizzes.
+        await new Promise(r => setTimeout(r, 600));
+        const quizData = getFallbackQuiz(topic);
 
         AppState.activeQuiz = quizData;
         renderQuizQuestions(quizData);
@@ -1851,7 +1565,7 @@ function renderProgress(){const a=safe(K,[]),pct=a.length?Math.round(a.reduce((s
  $('#pg-recent').innerHTML=a.length?a.slice(0,8).map(x=>`<div class="flex justify-between py-2 border-b text-sm" style="border-color:var(--bd)"><span>${esc(x.topic)}</span><span><b>${x.score}/${x.total}</b> <small style="color:var(--mut)">${new Date(x.t).toLocaleDateString()}</small></span></div>`).join(''):'<p class="text-sm" style="color:var(--mut)">No quizzes completed yet.</p><button class="btn btn-pri mt-3" onclick="go(\'quiz\')">Take a quiz</button>'}
 function renderSettings(){const t=localStorage.getItem('studypilot_theme')||'dark';
  $('#st-theme').innerHTML=['dark','light','system'].map(v=>`<button class="btn ${t===v?'btn-pri':''}" aria-pressed="${t===v}" onclick="setTheme('${v}')">${v[0].toUpperCase()+v.slice(1)}</button>`).join('');
- $('#st-ai').textContent=(AppState.apiKey?'Live mode: key saved on this device. ':'Demo mode: no key saved. ')+'Model: '+AppState.model}
+ $('#st-ai').textContent='Demo mode: this page uses sample answers only. AI provider keys are stored encrypted on the server in the new StudyPilot web app, never in this browser.'}
 // ---- command palette + search
 let sel=0,items=[],lastFocus=null;
 const cmds=()=>[
@@ -1859,7 +1573,6 @@ const cmds=()=>[
  ...[['tutor','Socratic Tutor'],['cram','Exam Cram'],['code','Code & Trace'],['rag','RAG Grounding']].map(m=>({t:'Mode: '+m[1],i:'ph-sliders',k:'Chat',run:()=>{go('chat');setMode(m[0])}})),
  ...['A* Search','Alpha-Beta Pruning','Transformers'].map(x=>({t:'Generate quiz: '+x,i:'ph-exam',k:'Quiz',run:()=>{go('quiz');setQuizPreset(x);generateLiveQuiz()}})),
  {t:'Toggle light / dark theme',i:'ph-sun-dim',k:'Theme',run:toggleTheme},
- {t:'Connect Gemini API key',i:'ph-key',k:'Settings',run:openApiKeyModal},
  {t:'Export chat transcript',i:'ph-download-simple',k:'Chat',run:exportChatMarkdown},
  {t:'Clear chat',i:'ph-trash',k:'Chat',run:()=>{go('chat');clearChatHistory()}},
  {t:'Collapse / expand sidebar',i:'ph-sidebar-simple',k:'Layout',run:toggleSidebar}];

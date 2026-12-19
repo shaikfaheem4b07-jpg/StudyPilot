@@ -2,9 +2,9 @@
 
 FastAPI + SQLAlchemy 2.0 + Alembic backend for authentication, subjects,
 document upload/ingestion, retrieval with citations, streaming chat and a
-provider-agnostic AI layer. The frontend (`index.html`) is **not** connected to
-this API yet; that starts in Phase 3 of the master brief. The prototype page
-still calls Gemini directly with a key in `localStorage`.
+provider-agnostic AI layer. The React frontend in `../frontend/` connects to
+this API through `/api/v1` (Phase 3). The legacy `../index.html` prototype runs
+demo answers only and stores no API key.
 
 Chat answers use an AI provider when one is configured (profile or
 deployment default). With no provider configured, chat stays in clearly
@@ -181,11 +181,30 @@ Up and down migrations are tested (`tests/test_migrations.py`, including one
 revision and back to base). The `vector` extension is shared and is not
 dropped on downgrade.
 
+## Frontend (`frontend/`)
+
+React 18 + Vite 5 + TypeScript + Tailwind, with Vitest and React Testing
+Library. Auth uses the backend's HttpOnly session cookie. The app never stores
+an API key; the key field is write-only, and the two legacy
+`studypilot_gemini_*` keys are deleted on start.
+
+```bash
+cd frontend
+npm install
+npm run dev      # http://localhost:5173, proxies /api and /health to 127.0.0.1:8000
+npm test
+npm run build
+```
+
+Set `VITE_BACKEND_URL` to change the proxy target. For a hosted dev preview,
+set `VITE_DEV_ALLOWED_HOSTS` to the exact preview hostname (comma separated).
+The backend must allow that origin in `ALLOWED_ORIGINS`.
+
 ## Known limitations (Phase 2)
 
-- The frontend (`index.html`) is not connected to this backend. It still calls
-  Gemini directly with a key in `localStorage`; removing that key is part of
-  the Phase 3 work.
+- The frontend has no chat, document or citation screens yet; those are next.
+- `frontend` providers were tested against a local mock provider, not a live
+  vendor API.
 - Rate limits, concurrency guard and circuit breaker are per API process, not
   shared across workers.
 - `local_embeddings` needs the optional `sentence-transformers` package, which

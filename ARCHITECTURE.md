@@ -1,17 +1,22 @@
 # ARCHITECTURE.md: StudyPilot AI
 
-## 1. Current architecture (as built)
+## 1. Current architecture (as built, Phase 3)
 
 ```mermaid
 flowchart LR
-  U[Student browser] -->|static files| N[Netlify CDN]
-  U -->|"fetch + API key (query string)"| G[Google Gemini API]
-  U --- L[(localStorage: key, model)]
+  U[Student browser] -->|static files| W[React + Vite app]
+  U -->|legacy demo page| P[index.html]
+  W -->|/api/v1 + HttpOnly cookie| A[FastAPI backend]
+  A --> DB[(SQLite dev / PostgreSQL prod)]
+  A -->|server-side encrypted keys| L[AI providers]
 ```
 
-- One static page; all logic runs in the browser.
-- No server, database, or auth. The user's own Gemini key is the only "account".
-- State is in memory (`AppState`) and is lost on refresh.
+- `frontend/` is the React + TypeScript + Tailwind app: login/register,
+  protected routes, dashboard and AI provider settings.
+- The backend owns auth, data and provider keys. Keys are encrypted at rest and
+  never sent to the browser.
+- `index.html` remains a static demo page with sample answers only. It stores
+  no API key and calls no provider.
 
 ## 2. Target architecture (AI University)
 

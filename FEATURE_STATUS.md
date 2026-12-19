@@ -1,8 +1,31 @@
 # FEATURE_STATUS.md: StudyPilot AI
 
-Status as of 19 December 2026, after the master brief's Phase 2. Frontend not re-checked in a browser after this change; the frontend was not changed in Phase 1 or Phase 2.
+Status as of 19 December 2026, after the master brief's Phase 3. The new React frontend was checked in a browser against a running backend with a local mock provider; no live vendor API was called.
 
 **How to read this:** "Verified" means a test in this repository passes and was run for this status. "Implemented" means code exists but was not verified by this run. Earlier statements in this file (before Phase 1) said no backend or tests existed. That was true then. The backend was built from scratch in Phase 1 because the brief's "existing" backend was not in the repository or on any remote branch (user chose "Build the backend from scratch").
+
+## Phase 3 test evidence (ran 19 December 2026)
+
+| Check | Command | Result |
+|---|---|---|
+| Frontend unit/component tests | `npm test` (in `frontend/`) | 23 passed in 4 files |
+| Typecheck + production build | `npm run build` (in `frontend/`) | passed |
+| Browser flow against a live backend | Vite dev server, uvicorn, SQLite, local mock OpenAI-compatible provider | register, sign out, protected-route redirect, sign in, add/default/test/models/delete profile all worked |
+| Secret in browser | Browser `localStorage` and `sessionStorage` after add and test | empty |
+| Legacy page source scan | `index.html` after cleanup | no Gemini key storage, key input, key modal or Gemini API call remains |
+
+### Phase 3 features
+
+| Feature | Status | Notes |
+|---|---|---|
+| React + Vite + TypeScript + Tailwind frontend (`frontend/`) | Verified | Router, auth context, layout, design tokens; dev and preview proxy `/api` and `/health` to the backend |
+| Login and register UI | Verified | Browser-tested; password minimum 8 characters and confirmation checked in the UI |
+| Protected routes | Verified | `/` and `/ai-providers` redirect to `/login` after sign out |
+| Connection to `/api/v1` | Verified | HttpOnly cookie auth with `credentials: include`; `/health/ready` status on the dashboard |
+| AI provider settings UI | Verified | Adapter catalog and presets, add profile, write-only key, test, models, set/unset default, delete; deployment-wide profiles read-only |
+| Gemini key removed from the browser | Verified | New app never stores keys; it deletes the two legacy `studypilot_gemini_*` keys on start; `index.html` no longer stores, reads or sends a key and runs demo answers only |
+| Live vendor provider test from the UI | Not done | A local mock provider was used; no live vendor key was available |
+| Chat, document upload and citations UI | Missing | Phase 4 work |
 
 ## Phase 2 test evidence (ran 19 December 2026)
 
@@ -31,7 +54,7 @@ Provider tests use `httpx.MockTransport`. No live provider API was called; live 
 | Multi-space retrieval | Verified | Query embedded once per space present in selected documents; spaces never compared with each other |
 | Retries/backoff/circuit breaker/rate limits/budget/ai_runs cost log | Verified | Backoff with jitter, breaker, per-user rate and concurrency limits, monthly token/spend caps, cost known or explicitly unknown; limits are in memory per API process |
 | SSRF protection for provider URLs | Verified | HTTPS required in production; credentials in URL rejected; private/loopback/link-local/metadata/multicast/reserved blocked; redirects never followed; URL re-validated on every call |
-| Frontend Gemini key removal | Missing | Deferred to Phase 3 (frontend untouched in Phase 2) |
+| Frontend Gemini key removal | Done in Phase 3 | New app stores no keys; legacy `index.html` no longer stores or sends one (see Phase 3 evidence) |
 | Live provider calls (real vendor APIs) | Not verified | Only mock-transport conformance tests were run |
 
 ## Phase 1 test evidence (ran 19 December 2026)
@@ -85,23 +108,27 @@ Test runner output: `66 passed` in each of the three runs (log: `/tmp/studypilot
 | OCR for scanned PDFs | Missing | Fails honestly with `scanned_or_empty` |
 | Shared rate limits / object storage | Missing | Later phases |
 
-## B. Existing frontend features (unchanged in Phase 1)
+## B. Frontend features
+
+### New app (`frontend/`, Phase 3)
 
 | Feature | Status | Notes |
 |---|---|---|
-| Gemini chat (user-supplied key) | Partial | Single-turn only; no streaming; still calls Gemini from the browser (unchanged in Phase 2) |
-| API key save / test / clear | Implemented | Key stored in `localStorage`; sent in URL query |
-| Model selection | Implemented | Confirm model names are current |
-| Offline demo (3 topics) | Implemented | Keyword matching only |
-| Study modes | Partial | Cram/Code add a prompt suffix; Socratic has no distinct prompt |
-| Notes grounding ("RAG") | Partial | Pasted text is prepended to the prompt; no retrieval or citations |
-| Markdown + LaTeX rendering | Implemented | Sanitized; needs browser check |
-| Quiz generator (3 MCQs) | Partial | Brittle JSON parsing; no persistence of results |
-| Defense deck and A5 poster | Implemented | Static; metrics are hard-coded and unverified |
-| Command palette, notifications, responsive sidebar, themes | Implemented (browser-only) | |
-| Dashboard with streak, study time, XP, tasks and widgets | Missing | Only a basic Progress page exists |
-| Login/register UI, connection to backend | Missing | Phase 3 |
-| Accessibility | Missing | No ARIA labels |
+| Login, register, sign out | Verified | Browser-tested against the backend |
+| Protected routes | Verified | Redirect to `/login` when the session is gone |
+| Dashboard | Verified | Account, profile count, chat mode, readiness, display-name update |
+| AI provider settings | Verified | Add, test, models, set/unset default, delete; keys write-only and never in browser storage |
+| Chat, documents, subjects, quizzes | Missing | The backend exists; the UI comes in Phase 4 |
+| Accessibility | Partial | Labels and landmarks exist; no full audit |
+
+### Legacy prototype (`index.html`)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Offline demo (3 topics, quizzes) | Implemented | Demo answers only; no API call |
+| Gemini key storage or live Gemini call | Removed | Older `studypilot_gemini_*` keys are deleted on start |
+| Study modes, notes box, quiz, defense deck, poster | Implemented | Static or local only; not connected to the backend |
+| Report numbers (96.8%, 3.2%, 0.94 s) | Unmeasured | Hard-coded in the static report; still needs real evaluation output |
 
 ## C. AI University modules (master brief Section 6)
 
@@ -122,6 +149,6 @@ Test runner output: `66 passed` in each of the three runs (log: `/tmp/studypilot
 
 ## D. Next actions
 
-1. Phase 3: React/Vite frontend foundation, login/register UI, protected routes, AI provider settings UI (add/test profiles), and connect it to `/api/v1`; remove the Gemini key from the browser.
+1. Phase 4: connect the new frontend to documents, subjects and chat (streaming, citations) in `/api/v1`.
 2. Verify adapters against at least one live provider key when available (mock transport is not a live check). Move rate limits/breaker to a shared store before running several API workers.
 3. Report numbers (`96.8%`, `3.2%`, `0.94 s`) are still unmeasured. Relabel them as targets now, and replace them with real evaluation output in Phase 8.

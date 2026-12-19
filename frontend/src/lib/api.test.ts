@@ -1,0 +1,111 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { api, ApiError } from './api'
+
+function mockResponse(status: number, body?: unknown) {
+  const text = body === undefined ? '' : JSON.stringify(body)
+  return { ok: status >= 200 && status < 300, status, text: async () => text } as Response
+}
+
+function stubFetch(response: Response) {
+  const fetchMock = vi.fn(async () => response)
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('api client', () => {
+  it('sends JSON with credentials to /api/v1', async () => {
+    const fetchMock = stubFetch(mockResponse(200, { id: 'u1', email: 'a@b.com', display_name: 'Ada', created_at: '2026-01-01T00:00:00' }))
+    const user = await api.login('a@b.com', 'correct-horse-9')
+    expect(user.email).toBe('a@b.com')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/v1/auth/login')
+    expect(init.method).toBe('POST')
+    expect(init.credentials).toBe('include')
+    expect(new Headers(init.headers).get('content-type')).toBe('application/json')
+    expect(JSON.parse(String(init.body))).toEqual({ email: 'a@b.com', password: 'correct-horse-9' })
+  })
+
+  it('turns an API error body into ApiError with code and status', async () => {
+    stubFetch(mockResponse(409, { error: { code: 'email_taken', message: 'An account with this email already exists.' } }))
+    await expect(api.register('a@b.com', 'correct-horse-9')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 409,
+      code: 'email_taken',
+      message: 'An account with this email already exists.',
+    })
+  })
+
+  it('gives a safe fallback message for non-JSON errors', async () => {
+    stubFetch({ ok: false, status: 503, text: async () => '<html>bad gateway</html>' } as Response)
+    const error = await api.me().catch((err: unknown) => err)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).status).toBe(503)
+    expect((error as ApiError).code).toBe('request_failed')
+    expect((error as ApiError).message).not.toContain('<html>')
+  })
+
+  it('returns undefined for 204 responses', async () => {
+    const fetchMock = stubFetch(mockResponse(204))
+    await expect(api.logout()).resolves.toBeUndefined()
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(init.method).toBe('POST')
+    expect(init.body).toBeUndefined()
+  })
+
+  it('reports network failures as ApiError network_error', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('connection refused'))))
+    const error = await api.me().catch((err: unknown) => err)
+    expect(error).toBeInstanceOf(ApiError)
+    expect((error as ApiError).code).toBe('network_error')
+    expect((error as ApiError).status).toBe(0)
+  })
+
+  it('sends profile fields and the API key only to the backend', async () => {
+    const created = {
+      id: 'p1',
+      owner_scope: 'user',
+      label: 'Mine',
+      adapter: 'openai_compatible',
+      base_url: 'https://api.openai.com/v1',
+      chat_model: 'gpt-4o-mini',
+      embedding_model: null,
+      embedding_dim: null,
+      has_key: true,
+      key_last4: '3456',
+      is_default: false,
+      extra: null,
+      created_at: '2026-01-01T00:00:00',
+      updated_at: '2026-01-01T00:00:00',
+    }
+    const fetchMock = stubFetch(mockResponse(201, created))
+    const profile = await api.createProfile({
+      label: 'Mine',
+      adapter: 'openai_compatible',
+      base_url: 'https://api.openai.com/v1',
+      chat_model: 'gpt-4o-mini',
+      api_key: 'sk-secret-123456',
+    })
+    expect(profile.key_last4).toBe('3456')
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/api/v1/ai/profiles')
+    expect(JSON.parse(String(init.body)).api_key).toBe('sk-secret-123456')
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('builds test, models and profile URLs correctly', async () => {
+    const fetchMock = vi.fn(async () => mockResponse(200, {}))
+    vi.stubGlobal('fetch', fetchMock)
+    await api.testProfile('p 1')
+    await api.profileModels('p/1')
+    await api.deleteProfile('p1')
+    const urls = fetchMock.mock.calls.map((call) => (call as unknown as [string])[0])
+    expect(urls[0]).toBe('/api/v1/ai/profiles/p%201/test')
+    expect(urls[1]).toBe('/api/v1/ai/models?profile_id=p%2F1')
+    expect(urls[2]).toBe('/api/v1/ai/profiles/p1')
+  })
+})

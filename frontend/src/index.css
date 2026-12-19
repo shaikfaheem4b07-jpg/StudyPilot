@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    background-color: #080b14;
+    color: #f8fafc;
+  }
+  :focus-visible {
+    outline: 2px solid #22d3ee;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-white/10 bg-card p-5 shadow-lg shadow-black/20;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-slate-200;
+  }
+  .input {
+    @apply w-full rounded-xl border border-white/10 bg-surface px-3 py-2 text-sm text-ink placeholder-slate-500 focus:border-primary focus:outline-none;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-primary text-white hover:bg-violet-500;
+  }
+  .btn-secondary {
+    @apply btn border border-white/10 bg-surface text-slate-200 hover:bg-white/10;
+  }
+  .btn-danger {
+    @apply btn border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20;
+  }
+  .btn-small {
+    @apply rounded-lg px-2.5 py-1.5 text-xs;
+  }
+  .alert-error {
+    @apply rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm text-rose-200;
+  }
+  .alert-success {
+    @apply rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full border border-white/10 bg-surface px-2 py-0.5 text-[11px] font-medium text-slate-300;
+  }
+}

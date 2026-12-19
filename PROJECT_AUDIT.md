@@ -69,11 +69,33 @@ All provider tests used `httpx.MockTransport`; no live vendor API was called. Mi
 
 ### Still not done after Phase 2
 
-- Frontend (`index.html`) is unchanged: not connected to the backend, Gemini key still in `localStorage` and URL query, report/poster numbers still unmeasured. Removing the browser key and adding provider settings UI is Phase 3 work.
 - Adapters are verified against mock transports only, not live vendor APIs.
 - Rate limits, concurrency guard and circuit breaker are per API process; move them to a shared store before running several API workers.
 - Summaries remain extractive even when a provider is configured.
 - The local embedder is lexical, not semantic; no OCR; login throttling in memory per process; upload storage on local disk only.
+
+### Phase 3 frontend, 19 December 2026
+
+Phase 3 adds `frontend/`: a React 18 + Vite 5 + TypeScript + Tailwind app with
+login/register, protected routes, a dashboard, and AI provider settings (add,
+test, models, default, delete). It talks to `/api/v1` with the HttpOnly session
+cookie. Provider keys are write-only and are never stored in browser storage;
+the app deletes the legacy `studypilot_gemini_*` keys on start.
+
+The legacy `index.html` no longer stores, reads or sends a Gemini key. Its key
+modal, key test, key status code and Gemini API call were removed; it now uses
+demo answers only. Static report and poster text is unchanged.
+
+Evidence: frontend `npm test` 23 passed; `npm run build` passed; a browser run
+against uvicorn + SQLite + a local mock OpenAI-compatible provider completed
+register, sign out, protected redirect, sign in, and add/default/test/models on
+a profile, with empty browser storage. No live vendor API was called.
+
+### Still not done after Phase 3
+
+- No chat, document upload, subject, quiz or citation screens yet (Phase 4).
+- Report/poster numbers remain unmeasured and hard-coded.
+- The new frontend's provider test used a local mock provider, not a live vendor API.
 
 ---
 
