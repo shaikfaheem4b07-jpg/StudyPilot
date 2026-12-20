@@ -1,6 +1,7 @@
 # Netlify build for the React frontend.
-# The backend (FastAPI) is deployed separately; set VITE_API_BASE_URL to its URL
-# in the Netlify site environment variables.
+# The FastAPI backend runs on Render. The proxy rules below send /api and
+# /health to it, so the browser talks to one origin and session cookies work.
+# No VITE_API_BASE_URL is needed: the frontend uses relative paths by default.
 
 [build]
   base = "frontend"
@@ -9,6 +10,24 @@
 
 [build.environment]
   NODE_VERSION = "20"
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://studypilot-api-vtdc.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/health"
+  to = "https://studypilot-api-vtdc.onrender.com/health"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/health/*"
+  to = "https://studypilot-api-vtdc.onrender.com/health/:splat"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/*"
