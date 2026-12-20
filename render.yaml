@@ -1,0 +1,35 @@
+# Render blueprint for the StudyPilot FastAPI backend.
+# Create the service from this file: Dashboard > New > Blueprint.
+# Set AI_API_KEY and AI_BASE_URL (or leave the defaults) in the dashboard.
+services:
+  - type: web
+    name: studypilot-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: APP_ENV
+        value: production
+      - key: PGVECTOR_ENABLED
+        value: "false"
+      - key: ALLOWED_ORIGINS
+        value: "https://mystudypilot-ai.netlify.app,https://studypilot-wd67ra.freebuff.site,https://studypilot-wd67ra-preview.freebuff.site"
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: studypilot-db
+          property: connectionString
+    disk:
+      name: studypilot-uploads
+      mountPath: /opt/render/project/src/backend/data
+      sizeGB: 1
+
+databases:
+  - name: studypilot-db
+    plan: free
