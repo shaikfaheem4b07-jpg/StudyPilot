@@ -19,6 +19,12 @@ class Base(DeclarativeBase):
 
 
 def make_engine(database_url: str) -> Engine:
+    # Render and Heroku hand out postgres:// or postgresql:// URLs. SQLAlchemy
+    # needs the psycopg driver named in the URL, so add it here.
+    for legacy in ("postgres://", "postgresql://"):
+        if database_url.startswith(legacy):
+            database_url = "postgresql+psycopg://" + database_url[len(legacy):]
+            break
     kwargs: dict = {"pool_pre_ping": True}
     if database_url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
